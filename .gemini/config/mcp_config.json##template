@@ -83,14 +83,6 @@
     "zotero": {"serverUrl": "http://127.0.0.1:8790/servers/zotero/mcp", "disabled": false},
 {% endif %}
 {% if env.TERMUX_VERSION != "" %}
-    "markitdown": {
-      "command": "{{ env.HOME }}/.local/bin/markitdown-mcp",
-      "disabled": false
-    },
-{% else %}
-    "markitdown": {"serverUrl": "http://127.0.0.1:8790/servers/markitdown/mcp", "disabled": false},
-{% endif %}
-{% if env.TERMUX_VERSION != "" %}
     "nextcloud": {
       "command": "{{ env.HOME }}/.local/bin/nextcloud-mcp-server",
       "args": [
@@ -118,20 +110,15 @@
     },
     "lighthouse": {"serverUrl": "http://127.0.0.1:8790/servers/lighthouse/mcp", "disabled": true},
     "oci": {"serverUrl": "http://127.0.0.1:8790/servers/oci/mcp", "disabled": false},
-    "gcloud": {"serverUrl": "http://127.0.0.1:8790/servers/gcloud/mcp", "disabled": false},
-    "gcloud-observability": {"serverUrl": "http://127.0.0.1:8790/servers/gcloud-observability/mcp", "disabled": false},
     "accessibility": {"serverUrl": "http://127.0.0.1:8790/servers/accessibility/mcp", "disabled": false},
     "docs": {
       "serverUrl": "http://127.0.0.1:6280/mcp",
       "disabled": false
     },
-    "nasa": {"serverUrl": "http://127.0.0.1:8790/servers/nasa/mcp", "disabled": true},
     "wikipedia": {"serverUrl": "http://127.0.0.1:8790/servers/wikipedia/mcp", "disabled": true},
     "duckduckgo": {"serverUrl": "http://127.0.0.1:8790/servers/duckduckgo/mcp", "disabled": false},
     "ris-austria": {"serverUrl": "http://127.0.0.1:8790/servers/ris-austria/mcp", "disabled": false},
     "eur-lex": {"serverUrl": "http://127.0.0.1:8790/servers/eur-lex/mcp", "disabled": false},
-    "youtube-transcript": {"serverUrl": "http://127.0.0.1:8790/servers/youtube-transcript/mcp", "disabled": false},
-    "thunderbird": {"serverUrl": "http://127.0.0.1:8790/servers/thunderbird/mcp", "disabled": false},
     "garmin": {"serverUrl": "http://127.0.0.1:8790/servers/garmin/mcp", "disabledTools": ["upload_course"], "disabled": false},
     "ptsd": {"serverUrl": "http://127.0.0.1:8790/servers/ptsd/mcp", "disabled": false},
     "file-accountant": {"serverUrl": "http://127.0.0.1:8790/servers/file-accountant/mcp", "disabled": false}

@@ -32,12 +32,6 @@
     },
     {
       "serverName": "plugin:workstation-dev:oci"
-    },
-    {
-      "serverName": "plugin:workstation-dev:gcloud"
-    },
-    {
-      "serverName": "plugin:workstation-dev:gcloud-observability"
     }
   ],
   "disableClaudeAiConnectors": true
