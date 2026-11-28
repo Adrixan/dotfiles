@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "update": "auto",
+  "update": "notify",
   "instructions": ["~/sync/ai/WORKSTATION.md", "~/storage/shared/sync/ai/WORKSTATION.md"],
   "skills": { "paths": ["{{ env.HOME }}/.claude/plugins/marketplaces/cloudflare/skills", "{{ env.HOME }}/.config/ai/claude-plugins/plugins/workstation-web/skills"] },
   "providers": {
