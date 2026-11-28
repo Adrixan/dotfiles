@@ -105,14 +105,14 @@
     "package-versions": {"serverUrl": "http://127.0.0.1:8790/servers/package-versions/mcp", "disabled": false},
     "openalex": {"serverUrl": "http://127.0.0.1:8790/servers/openalex/mcp", "disabled": false},
     "pho-research": {
-      "serverUrl": "http://127.0.0.1:8787/mcp",
+      "serverUrl": "http://127.0.0.1:8790/servers/pho-research/mcp",
       "disabled": false
     },
     "lighthouse": {"serverUrl": "http://127.0.0.1:8790/servers/lighthouse/mcp", "disabled": true},
     "oci": {"serverUrl": "http://127.0.0.1:8790/servers/oci/mcp", "disabled": false},
     "accessibility": {"serverUrl": "http://127.0.0.1:8790/servers/accessibility/mcp", "disabled": false},
     "docs": {
-      "serverUrl": "http://127.0.0.1:6280/mcp",
+      "serverUrl": "http://127.0.0.1:8790/servers/docs/mcp",
       "disabled": false
     },
     "wikipedia": {"serverUrl": "http://127.0.0.1:8790/servers/wikipedia/mcp", "disabled": true},

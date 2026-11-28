@@ -15,7 +15,7 @@
     "arxiv": { "type": "http", "url": "http://127.0.0.1:8790/servers/arxiv/mcp" },
     "zotero": { "type": "http", "url": "http://127.0.0.1:8790/servers/zotero/mcp" },
     "openalex": { "type": "http", "url": "http://127.0.0.1:8790/servers/openalex/mcp" },
-    "pho-research": { "type": "http", "url": "http://127.0.0.1:8787/mcp" },
+    "pho-research": { "type": "http", "url": "http://127.0.0.1:8790/servers/pho-research/mcp" },
     "wikipedia": { "type": "http", "url": "http://127.0.0.1:8790/servers/wikipedia/mcp" },
     "ris-austria": { "type": "http", "url": "http://127.0.0.1:8790/servers/ris-austria/mcp" },
     "eur-lex": { "type": "http", "url": "http://127.0.0.1:8790/servers/eur-lex/mcp" }
