@@ -8,7 +8,7 @@
     {
       "name": "workstation-mcp",
       "source": "./plugins/workstation-mcp",
-      "description": "Core MCP servers shared with Antigravity and OpenCode (GitHub, memory, fetch, MarkItDown, Nextcloud, package versions, DuckDuckGo, Thunderbird, Grounded Docs)"
+      "description": "Core MCP servers shared with Antigravity and OpenCode (GitHub, memory, fetch, Nextcloud, package versions, DuckDuckGo, Grounded Docs)"
     },
     {
       "name": "workstation-dev",
@@ -18,7 +18,7 @@
     {
       "name": "workstation-research",
       "source": "./plugins/workstation-research",
-      "description": "Research and law MCP servers (arXiv, Zotero, OpenAlex, Ph\u1edf, Obsidian search, Wikipedia, YouTube, RIS, EUR-Lex, NASA)"
+      "description": "Research and law MCP servers (arXiv, Zotero, OpenAlex, Ph\u1edf, Wikipedia, RIS, EUR-Lex)"
     },
     {
       "name": "workstation-web",

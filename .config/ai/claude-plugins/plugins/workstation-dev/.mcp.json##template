@@ -13,9 +13,7 @@
     ,
     "lighthouse": { "type": "http", "url": "http://127.0.0.1:8790/servers/lighthouse/mcp" },
     "accessibility": { "type": "http", "url": "http://127.0.0.1:8790/servers/accessibility/mcp" },
-    "oci": { "type": "http", "url": "http://127.0.0.1:8790/servers/oci/mcp" },
-    "gcloud": { "type": "http", "url": "http://127.0.0.1:8790/servers/gcloud/mcp" },
-    "gcloud-observability": { "type": "http", "url": "http://127.0.0.1:8790/servers/gcloud-observability/mcp" }
+    "oci": { "type": "http", "url": "http://127.0.0.1:8790/servers/oci/mcp" }
 {% endif %}
   }
 }

@@ -126,16 +126,6 @@
 {% else %}
       "zotero": {"type": "remote", "url": "http://127.0.0.1:8790/servers/zotero/mcp", "oauth": false},
 {% endif %}
-{% if env.TERMUX_VERSION != "" %}
-      "markitdown": {
-        "type": "local",
-        "command": [
-          "{{ env.HOME }}/.local/bin/markitdown-mcp"
-        ]
-      },
-{% else %}
-      "markitdown": {"type": "remote", "url": "http://127.0.0.1:8790/servers/markitdown/mcp", "oauth": false},
-{% endif %}
 {% if env.TERMUX_VERSION == "" %}
       "ptsd": {"type": "remote", "url": "http://127.0.0.1:8790/servers/ptsd/mcp", "oauth": false},
       "file-accountant": {"type": "remote", "url": "http://127.0.0.1:8790/servers/file-accountant/mcp", "oauth": false},
@@ -149,21 +139,16 @@
       },
       "lighthouse": {"type": "remote", "url": "http://127.0.0.1:8790/servers/lighthouse/mcp", "oauth": false, "disabled": true},
       "oci": {"type": "remote", "url": "http://127.0.0.1:8790/servers/oci/mcp", "oauth": false},
-      "gcloud": {"type": "remote", "url": "http://127.0.0.1:8790/servers/gcloud/mcp", "oauth": false},
-      "gcloud-observability": {"type": "remote", "url": "http://127.0.0.1:8790/servers/gcloud-observability/mcp", "oauth": false},
       "accessibility": {"type": "remote", "url": "http://127.0.0.1:8790/servers/accessibility/mcp", "oauth": false},
       "docs": {
         "type": "remote",
         "url": "http://127.0.0.1:6280/mcp",
         "oauth": false
       },
-      "nasa": {"type": "remote", "url": "http://127.0.0.1:8790/servers/nasa/mcp", "oauth": false, "disabled": true},
       "wikipedia": {"type": "remote", "url": "http://127.0.0.1:8790/servers/wikipedia/mcp", "oauth": false, "disabled": true},
       "duckduckgo": {"type": "remote", "url": "http://127.0.0.1:8790/servers/duckduckgo/mcp", "oauth": false},
       "ris-austria": {"type": "remote", "url": "http://127.0.0.1:8790/servers/ris-austria/mcp", "oauth": false},
       "eur-lex": {"type": "remote", "url": "http://127.0.0.1:8790/servers/eur-lex/mcp", "oauth": false},
-      "youtube-transcript": {"type": "remote", "url": "http://127.0.0.1:8790/servers/youtube-transcript/mcp", "oauth": false},
-      "thunderbird": {"type": "remote", "url": "http://127.0.0.1:8790/servers/thunderbird/mcp", "oauth": false},
 {% endif %}
 {% if env.TERMUX_VERSION != "" %}
       "nextcloud": {
