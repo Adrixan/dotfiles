@@ -40,7 +40,7 @@
     "nextcloud": { "type": "http", "url": "http://127.0.0.1:8790/servers/nextcloud/mcp" },
     "package-versions": { "type": "http", "url": "http://127.0.0.1:8790/servers/package-versions/mcp" },
     "duckduckgo": { "type": "http", "url": "http://127.0.0.1:8790/servers/duckduckgo/mcp" },
-    "docs": { "type": "http", "url": "http://127.0.0.1:6280/mcp" }
+    "docs": { "type": "http", "url": "http://127.0.0.1:8790/servers/docs/mcp" }
 {% endif %}
 {% endif %}
   }

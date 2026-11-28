@@ -134,7 +134,7 @@
       "openalex": {"type": "remote", "url": "http://127.0.0.1:8790/servers/openalex/mcp", "oauth": false},
       "pho-research": {
         "type": "remote",
-        "url": "http://127.0.0.1:8787/mcp",
+        "url": "http://127.0.0.1:8790/servers/pho-research/mcp",
         "oauth": false
       },
       "lighthouse": {"type": "remote", "url": "http://127.0.0.1:8790/servers/lighthouse/mcp", "oauth": false, "disabled": true},
@@ -142,7 +142,7 @@
       "accessibility": {"type": "remote", "url": "http://127.0.0.1:8790/servers/accessibility/mcp", "oauth": false},
       "docs": {
         "type": "remote",
-        "url": "http://127.0.0.1:6280/mcp",
+        "url": "http://127.0.0.1:8790/servers/docs/mcp",
         "oauth": false
       },
       "wikipedia": {"type": "remote", "url": "http://127.0.0.1:8790/servers/wikipedia/mcp", "oauth": false, "disabled": true},

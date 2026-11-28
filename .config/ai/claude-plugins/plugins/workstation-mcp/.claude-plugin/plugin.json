@@ -1,6 +1,6 @@
 {
   "name": "workstation-mcp",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Core MCP servers: GitHub, memory, fetch, Nextcloud, package versions, DuckDuckGo, Grounded Docs. Stateless servers come from the shared loopback service (ansible ai_workstation, mcp-shared.service); secrets resolve from ~/.config/ai/env.",
   "author": {
     "name": "Peter Aufner"
