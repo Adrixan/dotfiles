@@ -14,6 +14,8 @@ for _d in "$HOME/.config/herd-lite/bin" "$HOME/.opencode/bin" "$HOME/.local/bin"
   [[ -d $_d ]] && path=("$_d" $path)
 done
 unset _d
+# pnpm's global bin dir again (set in ~/.zshenv): /etc/profile rebuilds PATH in login shells after .zshenv
+[[ -n ${PNPM_HOME:-} ]] && path=("$PNPM_HOME/bin" $path)
 export PATH
 [[ -d $HOME/.config/herd-lite/bin ]] && export PHP_INI_SCAN_DIR="$HOME/.config/herd-lite/bin:$PHP_INI_SCAN_DIR"
 
