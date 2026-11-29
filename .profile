@@ -28,7 +28,6 @@ test -z "$PROFILEREAD" && . /etc/profile || true
 # Added by Toolbox App
 [ -d "$HOME/.local/share/JetBrains/Toolbox/scripts" ] && export PATH="$PATH:$HOME/.local/share/JetBrains/Toolbox/scripts"
 
-[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
 
 # Added by Antigravity CLI installer
