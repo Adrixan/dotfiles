@@ -135,5 +135,22 @@ ok "brief from a shell or SSH: Peter's" '[[ -f "$ST/briefs/rp" && ! -e "$ST/brie
 ok "brief from a systemd job: marked" '[[ -f "$ST/briefs/rj.job" ]]'
 ok "brief from a role session (unit with RC_DIR): Peter's" '[[ ! -e "$ST/briefs/rg.job" ]]'
 ok "RC_BRIEF_ORIGIN=job marks it" '[[ -f "$ST/briefs/rx.job" ]]'
+
+# --- own code roles (rc code --own, 2026-11-29): the global hook hands over the queued brief ---
+OW="$SB/code/client-x"; mkdir -p "$OW/.agents"; conf code-client-x "$OW" "Code: client-x"
+echo "## 2026-11-28 scan fixes" > "$OW/.agents/session-handoff.md"
+printf 'fix the advisories\n' > "$ST/briefs/code-client-x"
+out="$(hook "$OW" session-start cse_O1)"
+ok "own role: brief is the first message" '[[ "$(msg "$out")" == "[handoff] client-x: context handed over"*"fix the advisories"* ]]'
+ok "own role: summary follows Peter's brief" '[[ "$(msg "$out")" == *"session-summary"* || "$(msg "$out")" == *"session-handoff.md"* ]]'
+ok "own role: brief taken once" '[[ ! -e "$ST/briefs/code-client-x" ]]'
+printf 'scan job brief\n' > "$ST/briefs/code-client-x"; : > "$ST/briefs/code-client-x.job"
+out="$(hook "$OW" session-start cse_O2)"
+ok "own role, job brief: brief first, summary as one context line" '[[ "$(msg "$out")" == "[handoff] client-x"*"scan job brief"* && "$(msg "$out")" != *"session-handoff.md"* && "$(ctx "$out")" == *"session-handoff.md"* ]]'
+ok "own role: job mark removed" '[[ ! -e "$ST/briefs/code-client-x.job" ]]'
+OT="$SB/code/other-y"; mkdir -p "$OT"; conf custom-y "$OT" "Custom Y"; printf 'not mine\n' > "$ST/briefs/custom-y"
+ok "non-code role in a ~/code folder: no brief taken" '[[ "$(msg "$(hook "$OT" session-start cse_O3)")" != *"not mine"* && -e "$ST/briefs/custom-y" ]]'
+own="$(env -i HOME="$SB" PATH=/usr/bin:/bin bash -c "CODE_DIR='$SB/code'; PROJECT_RE='^[A-Za-z0-9][A-Za-z0-9._-]{0,60}\$'; source <(sed -n '/^slugify() {/,/^}/p; /^code_role() {/p; /^own_code_project() {/,/^}/p' '$RC'); own_code_project code-client-x '$OW'; echo \"|\$?\"; own_code_project code-client-x '$SB/code/.rc/client-x'; echo \"|\$?\"; own_code_project code-other '$OW'; echo \"|\$?\"")"
+ok "own_code_project: repo folder yes, helper folder and other role no" '[[ "$own" == $'"'"'client-x\n|0\n|1\n|1'"'"' ]]'
 echo; echo "passed $pass, failed $fail"
 [[ "$fail" -eq 0 ]]

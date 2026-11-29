@@ -636,6 +636,8 @@ up_brief() {  # up_brief <role> <dir>: queue BRIEF when the role's folder has an
     case "$2" in
         "$SLOTS_DIR"/*|"$RESEARCH_SLOTS"/*|"$TRIPS_DIR"/*) queue_brief "$1" ;;
         "$PROJECTS_HOME"/*) start_hook "$2" project-session; queue_brief "$1" ;;
+        "$CODE_DIR"/*) if own_code_project "$1" "$2" >/dev/null; then queue_brief "$1"; else
+            echo "brief not queued: $1 has no rc start hook that takes a brief; send it to \"$(conf_get "$1" RC_NAME)\" with SendMessage (ListAgents) once it is listed (about 30 s)"; fi ;;
         *) echo "brief not queued: $1 has no rc start hook that takes a brief; send it to \"$(conf_get "$1" RC_NAME)\" with SendMessage (ListAgents) once it is listed (about 30 s)" ;;
     esac
 }
@@ -1430,12 +1432,14 @@ cmd_code() {
     cmd_up "$role" "$@"
 }
 
-code_brief() {  # only helper-folder roles run the code-session start hook; an own role gets it by SendMessage
-    if [[ "$BRIEF_SET" == yes && "$(conf_get "$1" RC_DIR)" != "$SLOTS_DIR"/* ]]; then
-        echo "brief not queued: $1 runs in the repository without rc's start hook; send the brief to \"$(conf_get "$1" RC_NAME)\" with SendMessage (ListAgents) once it appears"
-        return 0
-    fi
+code_brief() {  # helper-folder roles take the brief in the code-session hook, own roles in the global session-start hook
     queue_brief "$1"
+}
+
+own_code_project() {  # own_code_project <role> <dir>: print the project when the role is an own code role in its repo (rc code --own)
+    local p="${2#"$CODE_DIR"/}"
+    [[ "$2" == "$CODE_DIR"/* && "$p" =~ $PROJECT_RE && "$p" != .* && "$1" == "$(code_role "$p")" ]] || return 1
+    echo "$p"
 }
 
 focus_context() {  # additionalContext for a session focused on ~/code/<project>
@@ -1518,7 +1522,7 @@ take_reboot_note() {  # take_reboot_note <RC_DIR>: print the restored session's 
 }
 
 hook_session_start() {  # global SessionStart hook (also as reboot-note): start summary and reboot note for roles without an own start hook
-    local input src rid role message="" context="" note
+    local input src rid role message="" context="" note p brief job_brief=no
     input="$(cat)"
     case "${RC_DIR:-}" in
         ""|"$CODE_DIR"|"$SLOTS_DIR"/*|"$RESEARCH_SLOTS"/*|"$TRIPS_DIR"/*) return 0 ;;  # their own hooks deliver both
@@ -1528,14 +1532,22 @@ hook_session_start() {  # global SessionStart hook (also as reboot-note): start 
     if [[ -n "$role" && "$role" != greeter && "$role" != travel-greeter ]]; then  # the Greeters keep their own start
         src="$(jq -r '.source // empty' <<< "$input" 2>/dev/null || true)"
         rid="$(remote_session_id)"
+        # An own code role (rc code --own) runs in the repository, whose settings stay untouched: this hook hands
+        # over its queued brief (scheduled fix sessions of the security scan for client repos, 2026-11-29)
+        if p="$(own_code_project "$role" "$RC_DIR")"; then
+            brief_from_job "$role" && job_brief=yes
+            brief="$(take_brief "$role")"
+            [[ -n "$brief" ]] && printf -v message '[handoff] %s: context handed over with rc code --brief, verbatim:\n\n%s\n\nRead the project'"'"'s AGENTS.md and .agents/ state first, then take this over; tell Peter in one line what you took over.' "$p" "$brief"
+        fi
         if summary_due "$role" "$rid" "$src"; then
-            add_summary message context no "$RC_DIR" "$(jq -r '.transcript_path // empty' <<< "$input" 2>/dev/null || true)" "$RC_DIR"
+            add_summary message context "$job_brief" "$RC_DIR" "$(jq -r '.transcript_path // empty' <<< "$input" 2>/dev/null || true)" "$RC_DIR"
         fi
     fi
     note="$(take_reboot_note "$RC_DIR")"
     if [[ -n "$note" ]]; then [[ -n "$message" ]] && message+=$'\n\n'; message+="$note"; fi
-    [[ -n "$message" ]] || return 0
-    jq -n --arg m "$message" '{hookSpecificOutput: {hookEventName: "SessionStart", initialUserMessage: $m}}'
+    [[ -n "$message" || -n "$context" ]] || return 0
+    jq -n --arg m "$message" --arg c "$context" \
+        '{hookSpecificOutput: ({hookEventName: "SessionStart"} + (if $m == "" then {} else {initialUserMessage: $m} end) + (if $c == "" then {} else {additionalContext: $c} end))}'
 }
 
 cmd_restore() {  # start the roles that ran before a reboot; prints one summary line, or nothing

@@ -152,8 +152,8 @@ busy-session guards.
   goal, what is known or decided (paths of reports, notes, files), constraints, and what to report back.
   No secrets; student and family data only where the receiving role is allowed to hold them.
 - Running session: rc does not queue a brief (it says so); send it with `SendMessage` to the session
-  found with `ListAgents`. Own repo roles (`rc code --own`) have no rc start hook either: SendMessage once
-  the session is listed (about 30 s after `rc up`).
+  found with `ListAgents`. Own repo roles (`rc code --own`) get a queued brief too since 2026-11-29: the
+  global `rc hook session-start` hands it over (the repository's own settings stay untouched).
 - Other machines: `rc trip` forwards to the agentbox (`RC_TRIP_HOST`), `rc up|down|restart|logs educator`
   to edu-micro (`RC_REMOTE_ROLES`), and any command takes `--on <host>`; a brief travels on stdin over SSH. `rc up` takes no brief, so the
   educator gets its context by SendMessage once its session is listed. `ListAgents` in a Remote Control

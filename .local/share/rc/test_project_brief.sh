@@ -72,9 +72,9 @@ ok "no local role or folder created" '[[ "$(ls "$SB/.config/claude-rc" | sort)" 
 mkdir -p "$SB/stub"; printf '#!/bin/bash\nexit 3\n' > "$SB/stub/systemctl"; chmod 700 "$SB/stub/systemctl"
 upb() { env -i HOME="$SB" PATH="$SB/stub:/usr/bin:/bin" bash -c "set -euo pipefail; die(){ echo \"die: \$*\"; exit 1; }
     CONF_DIR='$SB/.config/claude-rc'; STATE_DIR='$SB/.local/state/claude-rc'; BRIEFS_DIR=\"\$STATE_DIR/briefs\"; BRIEF_MAX=20000
-    SLOTS_DIR='$SB/code/.rc'; RESEARCH_SLOTS='$SB/r/.rc'; TRIPS_DIR='$SB/t'; PROJECTS_HOME='$SB/Obsidian/Adrixan/AI/Claude.ai/Projects'
+    CODE_DIR='$SB/code'; PROJECT_RE='^[A-Za-z0-9][A-Za-z0-9._-]{0,60}\$'; SLOTS_DIR='$SB/code/.rc'; RESEARCH_SLOTS='$SB/r/.rc'; TRIPS_DIR='$SB/t'; PROJECTS_HOME='$SB/Obsidian/Adrixan/AI/Claude.ai/Projects'
     unit(){ echo \"claude-remote-control@\$1.service\"; }
-    source <(sed -n '/^conf_value() {/,/^}/p; /^conf_get() {/,/^}/p; /^parse_brief() {/,/^}/p; /^queue_brief() {/,/^}/p; /^start_hook() {/,/^}/p; /^up_brief() {/,/^}/p' '$RC')
+    source <(sed -n '/^conf_value() {/,/^}/p; /^conf_get() {/,/^}/p; /^parse_brief() {/,/^}/p; /^queue_brief() {/,/^}/p; /^start_hook() {/,/^}/p; /^up_brief() {/,/^}/p; /^slugify() {/,/^}/p; /^code_role() {/p; /^own_code_project() {/,/^}/p' '$RC')
     parse_brief --brief 'B'; up_brief \"\$1\" \"\$2\"" _ "$@"; }
 E="$SB/Obsidian/Adrixan/AI/Claude.ai/Projects/Prof. Aufner"
 printf 'RC_DIR=%s\nRC_NAME=educator\n' "$E" > "$SB/.config/claude-rc/educator.conf"
@@ -82,6 +82,11 @@ out="$(upb educator "$E")"
 ok "rc up --brief queues for a project folder and adds its hook" '[[ -f "$SB/.local/state/claude-rc/briefs/educator" ]] && project_has_hook_t "$E"'
 out="$(upb teaching "$SB/elsewhere")"
 ok "rc up --brief for a role without rc start hook says SendMessage" '[[ "$out" == *"brief not queued"*"SendMessage"* && ! -f "$SB/.local/state/claude-rc/briefs/teaching" ]]'
+mkdir -p "$SB/code/client-x"; printf 'RC_DIR=%s\nRC_NAME="Code: client-x"\n' "$SB/code/client-x" > "$SB/.config/claude-rc/code-client-x.conf"
+out="$(upb code-client-x "$SB/code/client-x")"
+ok "rc up --brief queues for an own code role (rc code --own)" '[[ "$out" == "brief queued"* && -f "$SB/.local/state/claude-rc/briefs/code-client-x" ]]'
+out="$(upb custom-z "$SB/code/client-x")"
+ok "rc up --brief for another role in a repo folder says SendMessage" '[[ "$out" == *"brief not queued"* && ! -f "$SB/.local/state/claude-rc/briefs/custom-z" ]]'
 # the educator start hook (unquoted conf) hands the brief over
 out="$(env -i HOME="$SB" PATH=/usr/bin:/bin RC_DIR="$E" bash "$RC" hook project-session </dev/null)"
 ok "project-session hook finds educator through its unquoted conf" '[[ "$(jq -r .hookSpecificOutput.initialUserMessage <<< "$out")" == *"[project-brief] Prof. Aufner"*B* ]]'
