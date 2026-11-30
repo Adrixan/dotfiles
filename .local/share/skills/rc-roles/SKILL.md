@@ -56,6 +56,14 @@ busy-session guards.
   plugin (GitHub, memory, fetch, Nextcloud, mail, docs) is always on. Not for projects: those use
   `rc project`.
 - `rc rm <name>` stops and removes a custom role (the folder stays); `rc logs <role> [lines]`.
+- Media roles (Peter, 2026-11-30): `music`, `voice`, `visual` (folders `Projects/Music`, `Voice`, `Visual`; aliases
+  `rc project Music|Voice|Visual`) are the only roles that load the claude.ai ElevenLabs connector. The connector
+  is account-wide and a settings deny merges across all files, so rc writes the deny into every other role
+  folder's `.claude/settings.local.json` on each `rc up` and removes it from the media folders (`RC_MEDIA_ROLES`
+  in rc.env replaces the list); `rc media-policy` applies it to all roles at once. Running sessions keep their
+  connectors until their next start; a `claude` started by hand outside a role folder still loads it. Media
+  roles take briefs like vault projects, keep one credit ledger (`AI/ElevenLabs-Credits.md`) and send the
+  file paths back to the requesting session by SendMessage.
 - Two workstations (schulpc primary, xps13 standby, 2026-11-04): custom role confs travel through the
   Syncthing folder `~/sync/ai/claude-rc` (every rc command exchanges them first; `rc sync-confs` does it
   now), `rc rm` removes a role on both. `RC_SHARED_EXCLUDE` in a machine's `rc.env` keeps roles local
@@ -142,7 +150,9 @@ busy-session guards.
 - Every session switches to the expert session instead of doing another role's work: code and tool
   development (scripts beyond a quick lookup, a new tool, a repo) → `rc code <project>` or
   `rc code --new <name>`; a deep research → `rc research "<topic>"`; trip planning → `rc trip`; a vault
-  project → `rc project`; educator content → `rc up educator` (runs on edu-micro). Not in a role session
+  project → `rc project`; educator content → `rc up educator` (runs on edu-micro); media made with ElevenLabs →
+  `rc up music` (songs), `rc up voice` (narration, voiceovers, dialogue, voice design, sound effects, dubbing,
+  transcripts, audio cleanup) or `rc up visual` (images, video), each with `--brief -`. Not in a role session
   of the wrong kind, and not by asking Peter for permission prompts in a folder that is not made for it.
 - Brief for a new or stopped session: add `--brief -` and pipe the context on stdin
   (`printf '%s\n' "$text" | rc code <project> --brief -`; `rc trip`, `rc research` and `rc project` take it
@@ -176,7 +186,8 @@ busy-session guards.
 - Map Peter's words to role names, then check the name exists in the current `rc ls` (roles, trips and
   code projects come and go): teacher, Lehrer → teaching; coding, dev → `rc code <project>`; trip,
   Reise, travel planner → `rc trip <destination>` (the general travel role is not offered); Prof.
-  Aufner, content → educator; "research <topic>", deep research on a topic → `rc research "<topic>"`
+  Aufner, content → educator; song, Lied, Musik → music; Sprecher, Vertonung, Hörbuch, Soundeffekt, Dubbing,
+  Transkript → voice; Bild, Video mit ElevenLabs → visual; "research <topic>", deep research on a topic → `rc research "<topic>"`
   (general research chat without a topic → research); Dissertation → phd; "Projekt <Name>" or any name
   under VAULT PROJECTS in `rc menu` → `rc project <Name>`.
 - Teaching and Deep Research start on request like the other roles (no boot start since 2026-11-03,
