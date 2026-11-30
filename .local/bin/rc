@@ -58,6 +58,8 @@
 #   rc project --list                       project folders with their role, state and last activity
 #   rc menu                                 running roles, stopped roles, trips, research, projects, RAM
 #   rc restore                              starts the roles that ran before a reboot (rc up marks them)
+#   rc media-policy                         ElevenLabs only in the media roles: writes or removes the connector
+#                                           deny in every role folder's .claude/settings.local.json (rc up does it too)
 #   rc quiet [--wait MIN]                   exit 0 once no running role (Greeter included) is in a turn
 #   rc quiet [--wait MIN] [--idle MIN] ROLE...  the same for these roles only; --idle also needs MIN quiet minutes
 #   rc prepare-reboot                       before an unattended reboot: keeps the running roles on the
@@ -110,6 +112,10 @@ MIN_AVAILABLE_MB=1024
 # shellcheck source=/dev/null
 [[ -r "${CONF_DIR}/rc.env" ]] && . "${CONF_DIR}/rc.env"
 MIN_AVAILABLE_MB="${RC_MIN_AVAILABLE_MB:-$MIN_AVAILABLE_MB}"
+# Media roles (Peter, 2026-11-30): only these load the claude.ai ElevenLabs connector; every other role folder
+# gets a deny (media_policy). RC_MEDIA_ROLES in rc.env replaces the list.
+MEDIA_ROLES="${RC_MEDIA_ROLES:-music voice visual}"
+MEDIA_DENY='[{"serverName":"claude.ai ElevenLabs"},{"serverName":"claude.ai ElevenLabs (2)"}]'
 STOP_WAIT_MIN=10    # rc down: wait for the handoff, then stop unless a session is still in a turn
 STOP_HARD_FACTOR=2  # rc down: that wait times this is the hard limit, also for a session in a turn
 STOP_TURN_MARGIN=30 # in_turn: the transcript may change this long after a turn end (seconds)
@@ -598,6 +604,7 @@ cmd_up() {
             *) usage ;;
         esac
     done
+    media_policy "$role" "$(conf_get "$role" RC_DIR)" >/dev/null
     if systemctl --user is-active --quiet "$(unit "$role")"; then
         cancel_stop "$role"
         want "$role"
@@ -630,6 +637,37 @@ cmd_up() {
         echo "auto-stop in $ttl"
     fi
     echo "started $role with model $(role_model "$role")${model:+ (this start only)}: open the session \"$(conf_get "$role" RC_NAME)\" in the Claude app (appears within about 30 s)"
+}
+
+# ElevenLabs only in the media roles (Peter, 2026-11-30): the claude.ai connector is account-wide and a settings
+# deny merges across every settings file, so a global deny could not be lifted for the media roles. rc therefore
+# writes the deny into each other role folder's .claude/settings.local.json (git ignores it globally) and removes
+# it from the media roles' folders. A plain `claude` started by hand in another folder still loads the connector.
+is_media_role() { [[ " $MEDIA_ROLES " == *" $1 "* ]]; }
+media_policy() {  # media_policy <role> <dir>: prints "denied", "allowed" or nothing when unchanged
+    local f="$2/.claude/settings.local.json" cur='{}' new
+    [[ -n "$2" && -d "$2" ]] || return 0
+    if [[ -s "$f" ]]; then
+        cur="$(jq -c . "$f" 2>/dev/null)" || { echo "rc: $f is not valid JSON; ElevenLabs policy not applied" >&2; return 0; }
+    fi
+    if is_media_role "$1"; then
+        new="$(jq -c --argjson d "$MEDIA_DENY" '(.deniedMcpServers // []) as $x | if ($x - $d) == [] then del(.deniedMcpServers) else .deniedMcpServers = ($x - $d) end' <<< "$cur")"
+    else
+        new="$(jq -c --argjson d "$MEDIA_DENY" '.deniedMcpServers = (((.deniedMcpServers // []) - $d) + $d)' <<< "$cur")"
+    fi
+    [[ "$new" == "$cur" ]] && return 0
+    if [[ "$new" == '{}' ]]; then rm -f -- "$f"; else mkdir -p "$2/.claude"; jq . <<< "$new" > "$f.tmp" && mv -- "$f.tmp" "$f"; fi
+    if is_media_role "$1"; then echo allowed; else echo denied; fi
+}
+cmd_media_policy() {  # apply media_policy to every role of this machine
+    local c role dir out denied=0 allowed=0
+    for c in "${CONF_DIR}"/*.conf; do
+        [[ -e "$c" ]] || continue
+        role="$(basename "$c" .conf)"; dir="$(conf_get "$role" RC_DIR)"
+        out="$(media_policy "$role" "$dir")"
+        case "$out" in denied) denied=$((denied + 1)) ;; allowed) allowed=$((allowed + 1)) ;; esac
+    done
+    echo "ElevenLabs: denied in $denied more role folders, allowed again in $allowed (media roles: $MEDIA_ROLES); running sessions keep their connectors until their next start"
 }
 
 up_brief() {  # up_brief <role> <dir>: queue BRIEF when the role's folder has an rc start hook that hands it over
@@ -2245,6 +2283,7 @@ case "${1:-ls}" in
     prepare-reboot) cmd_prepare_reboot ;;
     summary-seed) cmd_summary_seed ;;
     sync-confs) cmd_sync_confs ;;
+    media-policy) cmd_media_policy ;;
     lease) shift; cmd_lease "$@" ;;
     *) usage ;;
 esac
