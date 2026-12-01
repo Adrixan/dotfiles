@@ -33,7 +33,8 @@
       "model": "dragtokens/gpt-6.1-sol"
     }
   },
-  "permissions": [{"action": "garmin_upload_course", "resource": "*", "effect": "ask"}],
+  "permissions": [{"action": "garmin_upload_course", "resource": "*", "effect": "ask"},
+                  {"action": "file-accountant_confirm_write", "resource": "*", "effect": "ask"}],
   "mcp": {
     "servers": {
       "cloudflare": {"type": "remote", "url": "https://mcp.cloudflare.com/mcp", "oauth": {}},
