@@ -3,9 +3,6 @@
 # ~/.local/bin (yadm-sync-all, ws-sync, rc); /etc/profile adds them only to login shells.
 typeset -U path PATH
 path=("$HOME/.local/bin" /usr/local/bin(N/) $path)  # (N/): only if it exists (not in Termux)
-# File Accountant cut-over (file-accountant-rs scripts/cutover.sh): `fa` = fa-rs, `fa-py` = Python, ahead of
-# ~/.local/bin where uv owns `fa`; the directory exists only where the cut-over ran (rollback renames it).
-path=("$HOME/.local/share/file-accountant-rs/bin"(N/) $path)
 # pnpm 11+ refuses global commands (`pnpm root -g`, topgrade's pnpm step, `pnpm add -g`) while its global
 # bin dir is not in PATH; `pnpm setup` would write this into an rc file. Only where pnpm is installed.
 (( $+commands[pnpm] )) && export PNPM_HOME="$HOME/.local/share/pnpm" && path=("$PNPM_HOME/bin" $path)
