@@ -1,6 +1,6 @@
 # Theme to style map
 
-Starting points, not rules. Pick the genre whose attitude mirrors the conflict in the assignment, then check the language rule in `SKILL.md` (German needs a genre that carries German without sounding like Schlager). Tempos are targets for Suno; it drifts by up to 10 %.
+Starting points, not rules. Pick the genre whose attitude mirrors the conflict in the assignment, then check the language rule in `SKILL.md` (German needs a genre that carries German without sounding like Schlager). Tempos are targets; Suno drifts by up to 10 %, Eleven Music held the prompted tempo in every measured take so far.
 
 | Theme of the assignment (examples from DIGGB and Informatik) | Style | BPM | Why it fits | German? |
 |---|---|---|---|---|
