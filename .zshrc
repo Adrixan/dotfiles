@@ -6,11 +6,12 @@ source ~/.config/zsh/grml
 [ -f ~/.config/zsh/ws-sync-status ] && source ~/.config/zsh/ws-sync-status
 
 # One file for the workstations and Termux: PATH entries only where the directory exists, $HOME instead
-# of /home/Adrixan. Last in the loop ends up first: ~/.local/bin, then opencode, then herd-lite.
+# of /home/Adrixan. Last in the loop ends up first: the File Accountant cut-over dir (only where
+# file-accountant-rs scripts/cutover.sh created it), ~/.local/bin, then opencode, then herd-lite.
 # Installers stay out of this file (opencode runs with --no-modify-path; the Antigravity CLI installer
 # line is covered by ~/.local/bin here).
 typeset -U path PATH
-for _d in "$HOME/.config/herd-lite/bin" "$HOME/.opencode/bin" "$HOME/.local/bin"; do
+for _d in "$HOME/.config/herd-lite/bin" "$HOME/.opencode/bin" "$HOME/.local/bin" "$HOME/.local/share/file-accountant-rs/bin"; do
   [[ -d $_d ]] && path=("$_d" $path)
 done
 unset _d
