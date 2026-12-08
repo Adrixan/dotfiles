@@ -4,12 +4,12 @@ description: Hand well-specified, test-covered development work to GitHub Copilo
 ---
 
 # copilot-handoff
-`cpx` runs GitHub Copilot Fusion headless in a fresh git worktree (branch `cpx/<slug>`), then runs the project's tests and lint in a sandbox and prints a summary with the diff. It never merges or pushes. Full reference: `cpx --help` and the README next to the script; health check: `cpx doctor`.
+`cpx` runs GitHub Copilot Fusion headless as a regular harness with full tool, file and web access in a fresh git worktree (branch `cpx/<slug>`), then runs the project's tests and prints a summary with the diff. It never merges or pushes. Full reference: `cpx --help` and the README next to the script; health check: `cpx doctor`.
 
 ## Fit
 Hand over:
 - Well-specified tasks with a clear end state: boilerplate, CRUD endpoints, data mappers, CLI flags, config plumbing.
-- Mechanical changes: renames across files, API migrations, deprecation fixes, lint cleanups, dependency-API updates (without adding dependencies).
+- Mechanical changes: renames across files, API migrations, deprecation fixes, lint cleanups, dependency upgrades with their API changes.
 - Test writing for existing, understood behaviour; raising coverage of a module.
 - Refactors that existing tests pin down.
 - Medium features in a single module, when acceptance criteria and tests define "done".
@@ -19,7 +19,6 @@ Keep in a Claude session (or with Peter):
 - Repositories with client data, minors' or students' data, or personal data, and client repositories in general (cpx refuses most of them; do not work around a refusal).
 - Architecture and design decisions, cross-cutting changes, anything that needs judgment about trade-offs.
 - Code without tests (cpx refuses when no test command exists), debugging of unclear failures, flaky tests.
-- Tasks that need new dependencies or network access: Copilot's shell commands run without network.
 
 ## Writing the task
 One task per run, written so that a capable stranger could finish it without asking:
@@ -38,7 +37,7 @@ Dry run first when unsure: `cpx -n ...` shows the checks, the worktree and the e
 1. Read the summary: exit, checks, AI credits, and whether the Fusion tier fell back.
 2. Read the full diff (`git diff <base>..cpx/<slug>` as printed), not only the stat. Fusion does not undo file edits of discarded drafts, so look for stray changes outside the task.
 3. Rerun the tests yourself in the worktree; check that new tests assert real behaviour and were not weakened or skipped.
-4. Second look for security: input handling, injection, path handling, error messages that leak data, unexpected network or file access, new dependencies, disabled checks.
+4. Second look for security: input handling, injection, path handling, error messages that leak data, unexpected network or file access, new dependencies (latest release past the cooldown, audit clean), disabled checks. Copilot had direct access to the machine: also check that it changed nothing outside the worktree that matters.
 5. Then merge by the usual git rules (feature branch, Conventional Commits, push) or discard with `cpx rm <slug> --force`. Fix small issues yourself, or run cpx again with a corrected task.
 
 ## Data rule
