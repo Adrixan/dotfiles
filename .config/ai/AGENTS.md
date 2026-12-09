@@ -22,7 +22,7 @@ Shared by Claude Code, Antigravity (agy) and OpenCode, configured to behave iden
 
 ## Branding: Bioluminescent Night
 - Default for all UI, web pages, components, CSS and brand assets; full guide `~/.config/ai/BRANDING.md`.
-- Archetype The Architect (sustainable sovereignty: systems thinking, discipline, solarpunk). Tech-wear professional: functional, minimalist, clean lines, dark mode default, generous negative space, subtle glassmorphism (`backdrop-filter`).
+- Archetype The Architect (sustainable sovereignty: systems thinking, discipline, solarpunk). Tech-wear professional: functional, minimalist, clean lines, dark mode default, generous negative space, subtle glassmorphism (`backdrop-filter`, overlays only). Usage limits: skill `ui-smells`.
 - Colours: base #121212 Void Charcoal (no pure black); panels #1E1E1E Deep Slate; text #E0E0E0 Starlight Grey; primary #4ADE80 Digital Fern (active states, CTAs, links, Code-Alongside); secondary #A7F3D0 Cyber-Mint (educational highlights, pedagogical badges); alert #F59E0B Signal Amber (warnings, security advisories).
 - Fonts: headings Space Grotesk or Chakra Petch; body and UI Inter or Public Sans; code JetBrains Mono.
 
@@ -49,6 +49,7 @@ Shared by Claude Code, Antigravity (agy) and OpenCode, configured to behave iden
 - TypeScript: oxlint supports the latest TypeScript (1.94; type-aware rules via oxlint-tsgolint bundle TypeScript 7.0, no project `typescript` needed), so a project held on an older TypeScript by its linter can move to the latest; its tsconfig must then follow TypeScript 7 rules (no `baseUrl` or options deprecated in 6.0) (Peter, 2026-11-21).
 - Approval: never drop scope, pivot or make breaking architectural changes without explicit approval.
 - Web: HTML, CSS and client-side JS start from skill `modern-web-guidance` (run the installed `modern-web-guidance` CLI, never `npx`) and are verified in the browser with the `chrome-devtools` MCP; web projects: `~/sync/ai/web-projects.txt` (Peter, 2026-11-11).
+- UI: any UI work or review starts from skill `ui-smells` (rules R1 to R8) next to `modern-web-guidance` (Peter, 2026-12-08).
 - Parity: an app and its MCP server offer the same features under the same rules (validation, confirmation, refusals) from shared code; add a feature to both in one change or list the gap with Peter's reason in the project `AGENTS.md` (Peter, 2026-11-04).
 - Code mode: own MCP servers with > 8 tools or > 12 kB of definitions are code-mode MCPs (search, describe, sandboxed execute; writes only via confirm_write); kit and rules `~/code/mcp-codemode-kit` (Peter, 2026-11-29).
 - Copilot: well-specified, test-covered routine coding tasks in own repos without client or minors' data go to Copilot Fusion via `cpx` (skill `copilot-handoff`); review every diff (Peter, 2026-12-08).
