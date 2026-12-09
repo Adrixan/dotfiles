@@ -123,7 +123,7 @@ ok "later research session: summary with the report" '[[ "$out" == "[session-sum
 # --- rc side: rc up marks, a restore does not; queue_brief marks job briefs ---
 fn() { env -i HOME="$SB" PATH=/usr/bin:/bin "$@"; }
 lib="die(){ echo \"die: \$*\"; exit 1; }; STATE_DIR='$ST'; BRIEFS_DIR='$ST/briefs'; SUMMARY_DUE='$ST/summary-due'; unit(){ echo u; }; systemctl(){ return 3; }; conf_get(){ echo x; }
-source <(sed -n '/^mark_summary_due() {/,/^}/p; /^queue_brief() {/,/^}/p' '$RC')"
+source <(sed -n '/^mark_summary_due() {/,/^}/p; /^job_origin() {/,/^}/p; /^queue_brief() {/,/^}/p' '$RC')"
 rm -rf "$ST/summary-due"
 fn bash -c "$lib; mark_summary_due r1; RC_SUMMARY_MARK=no mark_summary_due r2"
 ok "rc up marks the role, a restore does not" '[[ -f "$ST/summary-due/r1" && ! -e "$ST/summary-due/r2" ]]'

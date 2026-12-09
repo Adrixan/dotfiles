@@ -74,7 +74,7 @@ upb() { env -i HOME="$SB" PATH="$SB/stub:/usr/bin:/bin" bash -c "set -euo pipefa
     CONF_DIR='$SB/.config/claude-rc'; STATE_DIR='$SB/.local/state/claude-rc'; BRIEFS_DIR=\"\$STATE_DIR/briefs\"; BRIEF_MAX=20000
     CODE_DIR='$SB/code'; PROJECT_RE='^[A-Za-z0-9][A-Za-z0-9._-]{0,60}\$'; SLOTS_DIR='$SB/code/.rc'; RESEARCH_SLOTS='$SB/r/.rc'; TRIPS_DIR='$SB/t'; PROJECTS_HOME='$SB/Obsidian/Adrixan/AI/Claude.ai/Projects'
     unit(){ echo \"claude-remote-control@\$1.service\"; }
-    source <(sed -n '/^conf_value() {/,/^}/p; /^conf_get() {/,/^}/p; /^parse_brief() {/,/^}/p; /^queue_brief() {/,/^}/p; /^start_hook() {/,/^}/p; /^up_brief() {/,/^}/p; /^slugify() {/,/^}/p; /^code_role() {/p; /^own_code_project() {/,/^}/p' '$RC')
+    source <(sed -n '/^conf_value() {/,/^}/p; /^conf_get() {/,/^}/p; /^parse_brief() {/,/^}/p; /^job_origin() {/,/^}/p; /^queue_brief() {/,/^}/p; /^start_hook() {/,/^}/p; /^up_brief() {/,/^}/p; /^slugify() {/,/^}/p; /^code_role() {/p; /^own_code_project() {/,/^}/p' '$RC')
     parse_brief --brief 'B'; up_brief \"\$1\" \"\$2\"" _ "$@"; }
 E="$SB/Obsidian/Adrixan/AI/Claude.ai/Projects/Prof. Aufner"
 printf 'RC_DIR=%s\nRC_NAME=educator\n' "$E" > "$SB/.config/claude-rc/educator.conf"
