@@ -22,9 +22,11 @@ busy-session guards.
   UserPromptExpansion hook `rc hook greeter-slash` shows the output without a model turn and hands only
   `HANDOFF`/`BRIEF` lines (sessions to message) to the model. `RC_GREETER_FAST=no` in `rc.env` hands every
   output to the model, for clients that do not show hook messages.
-- `rc up <role> [--ttl 3h] [--fresh] [--force]`: resumes the role's previous sessions by default (the relay
+- `rc up <role> [--ttl 3h|none] [--fresh] [--force]`: resumes the role's previous sessions by default (the relay
   allows that for about 4 hours after the stop; later a new session starts and reads
-  `.agents/session-handoff.md`); `--ttl` stops the role automatically; `--fresh` starts a new session on
+  `.agents/session-handoff.md`); no role stops by itself (Peter, 2026-12-09); `--ttl <duration>` stops it
+  after that time the way `rc down` does (after its handoff, forced at most 20 min later; scheduled jobs stop
+  hard), `--ttl none` (or `0`, `off`) cancels a pending auto-stop; never add `--ttl` unless Peter names a time; `--fresh` starts a new session on
   purpose; `--force` skips the RAM guard (1 GB available). Pass on the resume line `rc up` prints.
 - Model (Peter, 2026-11-13): every session starts with `claude-opus-5-5` ("model" in `~/.claude/settings.json`,
   the same on schulpc, xps13, agentbox and edu-micro). `--model <model>` on `rc up`, `rc code`, `rc trip`,
@@ -114,8 +116,8 @@ busy-session guards.
   `research-<slug>` (session "Research: <topic>"), served from the hidden helper folder
   `~/Obsidian/Adrixan/Research/.rc/<slug>` (inherits the Research trust and its `AGENTS.md`), creates the
   job folder `Research/Reports/<date>-<slug>/` with a `report.md` stub (`status: running`) and starts at
-  once: its start hook sends the topic to the new session with the `deep-research` skill. Topic roles stop
-  themselves after 8 h (`--ttl 8h` unless another `--ttl` is given). `rc research <slug>` (or the role
+  once: its start hook sends the topic to the new session with the `deep-research` skill. Topic roles run until
+  stopped (no default TTL since 2026-12-09; `--ttl 8h` only when Peter asks for a limit). `rc research <slug>` (or the role
   name) resumes an existing topic: the session reattaches within about 4 h, later a new session reads
   report, sources and handoff and replies with a status. `rc researches` lists the topics with report
   status; `rc research --index` rewrites `Research/index.md`. Results always land in the vault (rules in

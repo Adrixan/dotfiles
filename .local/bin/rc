@@ -13,11 +13,13 @@
 #                                           one line per running role; --short: plus stopped roles and RAM)
 #   rc slash <ls|start|stop|restart|logs|menu|h> "<arguments>"
 #                                           the Greeter's slash commands (rc hook greeter-slash runs them)
-#   rc up <role> [--ttl 4h] [--fresh] [--force] [--model M] [--brief TEXT|-]  resumes the last session (relay keeps it ~4 h
+#   rc up <role> [--ttl 4h|none] [--fresh] [--force] [--model M] [--brief TEXT|-]  resumes the last session (relay keeps it ~4 h
 #                                           after a stop); --model (opus 5.5, fable 5.2, sonnet 5.5, haiku 5.5 or
 #                                           the ID) for this start only, every other start uses the default
 #                                           claude-opus-5-5 ("model" in ~/.claude/settings.json); rc code, trip,
-#                                           research and project take it too
+#                                           research and project take it too; no role stops by itself: --ttl
+#                                           stops it after the duration (after its handoff, forced at most
+#                                           20 min later; scheduled jobs stop hard), --ttl none|0|off cancels it
 #   rc down <role> [--wait 10] [--now|--cancel]  stops seconds after each session ran rc handoff-done and
 #                                           ended that turn; after --wait minutes anyway unless a session
 #                                           is in a turn, after twice that in any case; --now stops at once
@@ -44,7 +46,7 @@
 #                                           needs the repository's own trust)
 #   rc research "<topic>" [--brief TEXT|-] [up options]  role research-<slug> from the helper folder
 #                                           ~/Obsidian/Adrixan/Research/.rc/<slug>: starts a deep research
-#                                           on the topic (report in Research/Reports/), auto-stop after 8 h;
+#                                           on the topic (report in Research/Reports/), no auto-stop;
 #                                           an existing topic (slug or role) resumes
 #   rc researches                           research topics, most recently active first
 #   rc research --index                     rewrites Research/index.md from the report frontmatter
@@ -156,7 +158,7 @@ DONE_DIR="${STATE_DIR}/handoff-done"  # <role>/<cse_id>: epoch a session reporte
 RESEARCH_DIR="${HOME}/Obsidian/Adrixan/Research"
 RESEARCH_SLOTS="${RESEARCH_DIR}/.rc"
 REPORTS_DIR="${RESEARCH_DIR}/Reports"
-RESEARCH_TTL=8h
+RESEARCH_TTL=none  # no automatic stop unless --ttl names a duration (Peter, 2026-12-09)
 RESEARCH_REMOTE="${STATE_DIR}/research-remote"  # cse_<id> of sessions that already got their start turn
 # Handoff briefs (Peter, 2026-11-09; project since 2026-11-16): `rc trip|code|research|project ... --brief TEXT` (or `--brief -` from stdin)
 # queues the full request or context for the role's next session; its start hook hands it over as the
@@ -590,6 +592,38 @@ set_model() {  # set_model <role> [id]: model for this start; empty = the defaul
 }
 unwant() { rm -f -- "${WANTED_DIR}/$1"; }
 
+# Automatic stop (Peter, 2026-12-09: "Disable automatic stopping of sessions, when i ask you to hand over tasks
+# from the greeter"): no role stops by itself unless a start passes --ttl <duration>; --ttl none|0|off means no
+# automatic stop and cancels a pending one. An expired TTL asks for the handoff like rc down (stop after the
+# handoff, else after STOP_WAIT_MIN, a session in a turn up to STOP_HARD_FACTOR times that). Scheduled jobs keep
+# their hard limits (security-scan night window, aspirations, web-modernize): their TTL still runs rc down --now.
+ttl_value() {  # ttl_value <text>: "none", or the duration as systemd takes it (4h, 90m, 1h30m); fails otherwise
+    local t="${1,,}"
+    case "$t" in none|off|0) echo none; return 0 ;; esac
+    [[ "$t" =~ ^([0-9]{1,4}(s|sec|m|min|h|d))+$ ]] || return 1
+    echo "$t"
+}
+
+set_ttl() {  # set_ttl <role> <ttl_value>: replace the role's auto-stop timer; none only cancels it
+    local role="$1" ttl="$2" had=no
+    systemctl --user is-active --quiet "rc-ttl-${role}.timer" 2>/dev/null && had=yes
+    systemctl --user stop "rc-ttl-${role}.timer" 2>/dev/null || true
+    if [[ "$ttl" == none ]]; then
+        [[ "$had" == yes ]] && echo "auto-stop cancelled: $role runs until it is stopped"
+        return 0
+    fi
+    # rc down, so the expired role is not brought back after a reboot
+    if job_origin; then
+        systemd-run --user --quiet --unit "rc-ttl-${role}" --on-active="$ttl" --timer-property=AccuracySec=1min \
+            "$RC_BIN" down "$role" --now
+        echo "auto-stop in $ttl (scheduled job: hard stop)"
+    else
+        systemd-run --user --quiet --unit "rc-ttl-${role}" --on-active="$ttl" --timer-property=AccuracySec=1min \
+            "$RC_BIN" down "$role"
+        echo "auto-stop in $ttl: then it stops after its handoff, at the latest $(( STOP_WAIT_MIN * STOP_HARD_FACTOR )) min later"
+    fi
+}
+
 cmd_up() {
     local role ttl="" fresh=no force=no dir model="" own_brief=no
     role="$(resolve "${1:?role missing}")"; shift
@@ -597,7 +631,7 @@ cmd_up() {
         case "$1" in
             --brief) [[ $# -ge 2 ]] || die "--brief needs a text, or - to read it from stdin"
                      parse_brief --brief "$2"; own_brief=yes; shift 2 ;;  # rc up <role> --brief (forwarded project homes)
-            --ttl) ttl="${2:?--ttl needs a duration such as 4h}"; shift 2 ;;
+            --ttl) ttl="$(ttl_value "${2:-}")" || die "--ttl needs a duration such as 4h or 90m, or none"; shift 2 ;;
             --model) model="$(model_id "${2:?--model needs a model such as fable-5.2}")" || exit 1; shift 2 ;;
             --fresh) fresh=yes; shift ;;
             --force) force=yes; shift ;;
@@ -608,6 +642,7 @@ cmd_up() {
     if systemctl --user is-active --quiet "$(unit "$role")"; then
         cancel_stop "$role"
         want "$role"
+        [[ "$ttl" == none ]] && set_ttl "$role" none
         echo "$role is already running ($(sessions "$role") sessions, model $(role_model "$role"))"
         [[ "$own_brief" == yes ]] && echo "brief not queued: $role is already running; send the brief to its session \"$(conf_get "$role" RC_NAME)\" with SendMessage (ListAgents)"
         if [[ -n "$model" && "$model" != "$(role_model "$role")" ]]; then
@@ -629,13 +664,7 @@ cmd_up() {
     systemctl --user start "$(unit "$role")"
     want "$role"
     mark_summary_due "$role"
-    if [[ -n "$ttl" ]]; then
-        systemctl --user stop "rc-ttl-${role}.timer" 2>/dev/null || true
-        # rc down, so the expired role is not brought back after a reboot
-        systemd-run --user --quiet --unit "rc-ttl-${role}" --on-active="$ttl" --timer-property=AccuracySec=1min \
-            "$RC_BIN" down "$role" --now
-        echo "auto-stop in $ttl"
-    fi
+    [[ -n "$ttl" ]] && set_ttl "$role" "$ttl"
     echo "started $role with model $(role_model "$role")${model:+ (this start only)}: open the session \"$(conf_get "$role" RC_NAME)\" in the Claude app (appears within about 30 s)"
 }
 
@@ -956,6 +985,10 @@ parse_brief() {  # parse_brief <args...>: --brief TEXT|- into BRIEF, the other a
     return 0
 }
 
+job_origin() {  # rc runs for a scheduled job (a systemd service outside any role) or RC_BRIEF_ORIGIN=job
+    [[ "${RC_BRIEF_ORIGIN:-}" == job || ( -n "${INVOCATION_ID:-}" && -z "${RC_DIR:-}" && "${RC_BRIEF_ORIGIN:-}" != peter ) ]]
+}
+
 queue_brief() {  # queue_brief <role>: BRIEF for the role's next session, taken by its start hook
     [[ "$BRIEF_SET" == yes ]] || return 0
     if systemctl --user is-active --quiet "$(unit "$1")"; then
@@ -966,7 +999,7 @@ queue_brief() {  # queue_brief <role>: BRIEF for the role's next session, taken 
     (umask 077; printf '%s\n' "$BRIEF" > "${BRIEFS_DIR}/$1.tmp") && mv -- "${BRIEFS_DIR}/$1.tmp" "${BRIEFS_DIR}/$1"
     # A scheduled job (a systemd service outside any role: aspirations, repo security scan) or RC_BRIEF_ORIGIN=job:
     # its brief wins, the start summary shrinks to one context line
-    if [[ "${RC_BRIEF_ORIGIN:-}" == job || ( -n "${INVOCATION_ID:-}" && -z "${RC_DIR:-}" && "${RC_BRIEF_ORIGIN:-}" != peter ) ]]; then
+    if job_origin; then
         : > "${BRIEFS_DIR}/$1.job"
     else
         rm -f -- "${BRIEFS_DIR}/$1.job"
@@ -1312,7 +1345,7 @@ cmd_research() {
     [[ "$topic" == --index ]] && { research_index; echo "wrote ${RESEARCH_DIR}/index.md"; return; }
     parse_brief "$@"
     for a in "${UP_ARGS[@]}"; do [[ "$a" == --ttl ]] && ttl=yes; done
-    args=("${UP_ARGS[@]}"); [[ "$ttl" == yes ]] || args+=(--ttl "$RESEARCH_TTL")
+    args=("${UP_ARGS[@]}"); [[ "$ttl" == yes || "$RESEARCH_TTL" == none ]] || args+=(--ttl "$RESEARCH_TTL")
     [[ "$topic" != *$'\n'* && ${#topic} -le 500 ]] || die "topic: one line, at most 500 characters"
     slug="$(slugify "${topic#research-}" | cut -c1-31 | sed 's/-$//')"  # role names: 40 chars, 9 for research-
     [[ -n "$slug" ]] || die "topic needs letters or digits: $topic"
@@ -1834,6 +1867,7 @@ SLASH_MODEL_RE='^(HANDOFF|BRIEF) |brief not queued'
 SLASH_HELP='Hosts: schulpc (default), xps, m11x, agentbox, edu-micro; add "on xps" or "@xps".
 /ls [host]     running roles on all hosts (one host: also its stopped roles)
 /start <what> [on host] [for 3h] [fresh] [force] [with <model>]
+  no auto-stop unless "for 3h" (stops after its handoff); "for none" cancels one
   model: opus 5.5 (default), fable 5.2, sonnet 5.5, haiku 5.5; this start only
   what: <role> | code <project> | code new <name> | code own <project>
         | research <topic> | trip <place> | project <name>
@@ -1953,7 +1987,7 @@ slash_start() {
                 fi
                 [[ "$w" == --model ]] && { echo "unknown model after --model (opus 5.5, fable 5.2, sonnet 5.5, haiku 5.5)"; return 0; } ;;
             for|--ttl)
-                if (( i + 1 < n )) && [[ "${S_WORDS[i+1],,}" =~ ^[0-9]{1,3}(m|min|h|d)$ ]]; then
+                if (( i + 1 < n )) && [[ "${S_WORDS[i+1],,}" =~ ^([0-9]{1,3}(m|min|h|d)|none|off|0)$ ]]; then
                     opts+=(--ttl "${S_WORDS[i+1],,}"); i=$(( i + 1 )); continue
                 fi ;;
             *) [[ "$kind" != research && "$w" =~ ^[0-9]{1,3}(m|min|h|d)$ ]] && { opts+=(--ttl "$w"); continue; } ;;
