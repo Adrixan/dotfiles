@@ -30,6 +30,9 @@ SSHD_CONFIG="$CONF/sshd_config"
 HOSTKEY="$PREFIX/etc/ssh/ssh_host_ed25519_key"
 PORT=8022
 DEFAULT_MINUTES=120
+# Post-quantum sshd policy (pqtransit phase 4, 2026-12-12): transition = post-quantum key exchange only;
+# final = also only Ed25519 user keys. Same policy as role ssh_hardening on the workstations.
+PQ_PHASE=transition
 
 die() { printf 'termux-ssh: %s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
@@ -41,7 +44,10 @@ pid_alive() { [[ -s "$1" ]] && kill -0 "$(cat "$1")" 2>/dev/null; }
 write_sshd_config() {
     mkdir -p "$CONF" "$STATE"
     cat > "$SSHD_CONFIG" <<EOF
-# Written by termux-ssh setup; rewritten on every setup run.
+# Written by termux-ssh; rewritten on every setup and on run.
+# Post-quantum key exchange only (phase $PQ_PHASE); first value wins, so it stays at the top.
+KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
+WarnWeakCrypto yes
 Port $PORT
 ListenAddress 127.0.0.1
 HostKey $HOSTKEY
@@ -66,6 +72,9 @@ PrintMotd no
 LogLevel VERBOSE
 Subsystem sftp $PREFIX/libexec/sftp-server
 EOF
+    if [[ $PQ_PHASE == final ]]; then
+        printf 'PubkeyAcceptedAlgorithms ssh-ed25519\nHostKeyAlgorithms ssh-ed25519\n' >> "$SSHD_CONFIG"
+    fi
     chmod 600 "$SSHD_CONFIG"
 }
 
@@ -131,6 +140,7 @@ cmd_on() {
     local minutes="${1:-$DEFAULT_MINUTES}"
     [[ "$minutes" =~ ^[0-9]+$ ]] || die "MINUTES must be a whole number"
     [[ -f "$SSHD_CONFIG" ]] || die "no sshd config; run 'termux-ssh setup' first"
+    write_sshd_config  # picks up policy changes from yadm without a new setup run
     [[ -s "$TOKEN_FILE" ]] || die "no tunnel token; run 'termux-ssh setup' first"
     mkdir -p "$STATE"
     termux-wake-lock 2>/dev/null || true
@@ -146,7 +156,8 @@ cmd_on() {
         say "tunnel already running"
     else
         # http2 over TCP: networks that block UDP (school Wi-Fi) never let QUIC fall back in time.
-        TUNNEL_TOKEN="$(cat "$TOKEN_FILE")" nohup cloudflared tunnel --no-autoupdate --protocol http2 \
+        # TUNNEL_POST_QUANTUM: X25519MLKEM768 only, no P-256 fallback (pqtransit phase 1c).
+        TUNNEL_TOKEN="$(cat "$TOKEN_FILE")" TUNNEL_POST_QUANTUM=true nohup cloudflared tunnel --no-autoupdate --protocol http2 \
             --loglevel info run >> "$STATE/cloudflared.log" 2>&1 &
         echo $! > "$STATE/cloudflared.pid"
         sleep 5
