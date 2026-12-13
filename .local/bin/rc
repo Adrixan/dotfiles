@@ -1452,12 +1452,13 @@ is_web_project() {  # listed in the shared web-project list (Modern Web Guidance
     [[ -r "$WEB_PROJECTS" ]] && grep -v '^[[:space:]]*#' "$WEB_PROJECTS" | awk '{print $1}' | grep -qxF -- "$1"
 }
 
-make_slot() {  # helper folder of a project role: the focus hook, plus the web plugin for a web project
-    local web=false
+make_slot() {  # helper folder of a project role: the focus hook, atlas, plus the web plugin for a web project
+    local web=false atlas=true
     is_web_project "$(basename "$1")" && web=true
+    atlas_excluded "$(basename "$1")" && atlas=false
     mkdir -p "$1/.claude"
-    jq -n --arg c "\"\$HOME/.local/bin/rc\" hook code-session" --argjson w "$web" \
-        '{enabledPlugins: {"workstation-web@workstation": $w},
+    jq -n --arg c "\"\$HOME/.local/bin/rc\" hook code-session" --argjson w "$web" --argjson a "$atlas" \
+        '{enabledPlugins: {"workstation-web@workstation": $w, "atlas@workstation": $a},
           hooks: {SessionStart: [{matcher: "startup|resume|compact", hooks: [{type: "command", command: $c}]}]}}' \
         > "$1/.claude/settings.json.tmp"
     cmp -s "$1/.claude/settings.json.tmp" "$1/.claude/settings.json" && rm -f -- "$1/.claude/settings.json.tmp" \
@@ -1475,8 +1476,9 @@ cmd_code() {
         dir="${CODE_DIR}/${project}"
         [[ -e "$dir" ]] && die "$dir exists: use rc code $project"
         mkdir -p "$dir"
-        printf '# %s\n\nNew project created %s. Describe goal, stack and conventions here; the global rules apply.\n' \
+        printf '# %s\n\nNew project created %s. Describe goal, stack and conventions here; the global rules apply.\n\n## Architecture map\n- Once the first code exists, run `/atlas local` and commit `.atlas/model.json` (the meaning of the boxes). The generated page is ignored and rebuilt without tokens by `atlas-refresh` (nightly and on demand); after a structural change run `/atlas refresh`.\n' \
             "$project" "$(date +%F)" > "$dir/AGENTS.md"
+        printf '# atlas: generated pages hold code copies and session prompts; only model.json is tracked\n.atlas/*\n!.atlas/model.json\n' > "$dir/.gitignore"
         printf '@AGENTS.md\n' > "$dir/CLAUDE.md"
         echo "created $dir"
     else
@@ -1787,6 +1789,28 @@ project_has_hook() {  # project_has_hook <folder>: its settings carry the projec
     grep -qsF 'bin/rc\" hook project-session' "$1/.claude/settings.json"
 }
 
+ATLAS_EXCLUDE="${ATLAS_EXCLUDE:-$HOME/sync/ai/atlas/exclude.txt}"
+atlas_excluded() {  # client work and minors' data never get atlas (list plus claude-client-init denials)
+    local dir="${CODE_DIR}/$1" s
+    [[ -r "$ATLAS_EXCLUDE" ]] && grep -qxF -- "$1" <(sed 's/#.*//; s/[[:space:]]*$//' "$ATLAS_EXCLUDE") && return 0
+    for s in "$dir/.claude/settings.json" "$dir/.claude/settings.local.json"; do
+        [[ -r "$s" ]] && jq -e '((.deniedMcpServers // []) | length > 0) or .disableClaudeAiConnectors == true' "$s" >/dev/null && return 0
+    done
+    return 1
+}
+
+atlas_hint() {  # one context sentence on the project's atlas map (Peter, 2026-12-12); empty for client repos
+    local dir="${CODE_DIR}/$1" up
+    atlas_excluded "$1" && return 0
+    if [[ ! -f "$dir/.atlas/model.json" ]]; then
+        printf ' Atlas: no architecture map yet; when Peter starts substantial work here, offer `/atlas local` once (it writes .atlas/model.json, which is committed).'
+        return 0
+    fi
+    up="$(awk -F'\t' -v p="$1" '$1 == p {print $3}' "${XDG_STATE_HOME:-$HOME/.local/state}/atlas/status.tsv" 2>/dev/null)"
+    printf ' Atlas: map at ~/code/%s/.atlas/atlas.html (atlas-refresh rebuilds it nightly)' "$1"
+    if [[ "$up" =~ ^[0-9]+$ && "$up" -gt 0 ]]; then printf '; %s files unplaced since the model was written: offer `/atlas refresh`.' "$up"; else printf '.'; fi
+}
+
 cmd_hook() {  # SessionStart hooks: code-session for Code and project roles, greeter-start for the Greeter
     case "${1:-}" in
         turn-done) hook_turn_done || true; return 0 ;;  # a failing Stop hook must never block a session
@@ -1837,6 +1861,7 @@ cmd_hook() {  # SessionStart hooks: code-session for Code and project roles, gre
         brief="$(take_brief "$(code_role "$project")")"
         [[ -n "$brief" ]] && printf -v message '[handoff] %s: context handed over with rc code --brief, verbatim:\n\n%s\n\nRead the project'"'"'s AGENTS.md and .agents/ state first, then take this over; tell Peter in one line what you took over.' "$project" "$brief"
         context+=" ${HANDOFF_RULE}"
+        context+="$(atlas_hint "$project")"
         # The start summary (a new session, or a reattached one after rc up) from the project's state files
         [[ "$due" == yes ]] && add_summary message context "$job_brief" "$RC_DIR" "$cur" "${CODE_DIR}/${project}"
         if [[ -z "$message" && "$src" == startup && "$seen" == no ]]; then  # a project without any earlier state
@@ -1844,6 +1869,7 @@ cmd_hook() {  # SessionStart hooks: code-session for Code and project roles, gre
         elif [[ "$message" == "[session-summary]"* ]]; then
             message+=" For this code project the summary also names the branch and uncommitted changes."
         fi
+        [[ "$message" == "[session-summary]"* || "$message" == "[code-focus]"* ]] && message+=" Add the Atlas line from the session context as one short line."
     else
         context="General Code role session in ~/code without a chosen project. Unless Peter's first message names one, ask with AskUserQuestion which folder in ~/code to work on: run \`rc projects\` and offer the three most recently used by folder name plus \"New project\" (create ~/code/<name> with AGENTS.md and a CLAUDE.md containing @AGENTS.md); his free text takes any name. Then treat that folder as the project root: read its AGENTS.md and .agents/ state first, run commands and git there, keep its handoff in its .agents/. For a dedicated session per project (several in parallel), Peter uses the Greeter or \`rc code <project>\`. Projects whose .claude/settings.json denies MCP servers (client repositories) are off limits here: they need \`rc code --own <project>\`."
         # The general role's own cross-project log; the project question follows the summary

@@ -1,0 +1,10 @@
+{
+  "name": "atlas",
+  "version": "0.6.0-ws.1",
+  "description": "Atlas by Robi Moller (MIT), vendored from github.com/papapitufo/atlas v0.6.0 (commit cac9fe27b6b62d72d260dc6d859d08685c9ad985) after review on 2026-12-13: /atlas draws a drill-down map of a codebase; a hook records Claude turns in repos where /atlas ran. Update only after a new review (VENDORED.md). On in the general Code role and in code project roles, off elsewhere.",
+  "author": {
+    "name": "Robi Moller"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/papapitufo/atlas"
+}

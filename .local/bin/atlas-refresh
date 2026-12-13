@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# atlas-refresh: rebuild the atlas pages of the code projects without tokens.
+# The model (.atlas/model.json, written once by /atlas in a Claude session) holds the meaning; build.mjs
+# re-scans files, imports and the last 100 commits and rewrites .atlas/atlas.html, diffs.json, source.json,
+# index.json. No network, no LLM. Client work and minors' data (~/sync/ai/atlas/exclude.txt, claude-client-init
+# denials) are always skipped.
+#   atlas-refresh [project ...]   rebuild all projects with a model, or the named ones
+#   atlas-refresh --missing       list git projects without a model (candidates for /atlas)
+#   atlas-refresh --status        print the last results (project, date, unplaced files, result)
+set -euo pipefail
+
+CODE_DIR="${ATLAS_CODE_DIR:-$HOME/code}"
+BUILD="${ATLAS_BUILD:-$HOME/.config/ai/claude-plugins/plugins/atlas/skills/atlas/build.mjs}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/atlas"
+STATUS="$STATE_DIR/status.tsv"
+
+die() { echo "atlas-refresh: $*" >&2; exit 1; }
+
+EXCLUDE="${ATLAS_EXCLUDE:-$HOME/sync/ai/atlas/exclude.txt}"
+
+client_repo() {  # client work and minors' data: the exclusion list or claude-client-init denials
+    local s
+    [[ -r "$EXCLUDE" ]] && grep -qxF -- "$(basename "$1")" <(sed 's/#.*//; s/[[:space:]]*$//' "$EXCLUDE") && return 0
+    for s in "$1/.claude/settings.json" "$1/.claude/settings.local.json"; do
+        [[ -r "$s" ]] && jq -e '((.deniedMcpServers // []) | length > 0) or .disableClaudeAiConnectors == true' "$s" >/dev/null 2>&1 && return 0
+    done
+    return 1
+}
+
+projects() {  # git repositories directly under CODE_DIR, not hidden, not client repos
+    local d
+    for d in "$CODE_DIR"/*/; do
+        d="${d%/}"
+        [[ -d "$d/.git" ]] || continue
+        client_repo "$d" && continue
+        printf '%s\n' "$d"
+    done
+}
+
+cmd_missing() {
+    local d
+    while read -r d; do [[ -f "$d/.atlas/model.json" ]] || basename "$d"; done < <(projects)
+}
+
+cmd_status() {
+    [[ -r "$STATUS" ]] || die "no runs yet"
+    column -t -s $'\t' "$STATUS"
+}
+
+build_one() {  # prints one tab-separated status line: project, time, unplaced, result
+    local d="$1" name out rc unplaced
+    name="$(basename "$d")"
+    # ATLAS_HOOK=1: a refresh never opts a clone in to the turn hook (only a deliberate /atlas does)
+    if out="$(cd "$d" && ATLAS_HOOK=1 timeout 300 node "$BUILD" "$d/.atlas/model.json" 2>&1)"; then rc=ok; else rc=failed; fi
+    unplaced="$(sed -nE 's/.* ([0-9]+) unplaced,.*/\1/p' <<<"$out" | head -n1)"
+    [[ "$rc" == failed ]] && printf '%s\n' "$out" | tail -n 5 | sed "s/^/  $name: /" >&2
+    printf '%s\t%s\t%s\t%s\n' "$name" "$(date +%FT%R)" "${unplaced:--}" "$rc"
+}
+
+cmd_build() {
+    local d list=() failed=0 line
+    command -v node >/dev/null || die "node missing"
+    [[ -r "$BUILD" ]] || die "builder missing: $BUILD"
+    if [[ $# -gt 0 ]]; then
+        for d in "$@"; do
+            d="$CODE_DIR/$(basename "$d")"
+            [[ -f "$d/.atlas/model.json" ]] || die "$(basename "$d"): no .atlas/model.json (run /atlas there first)"
+            client_repo "$d" && die "$(basename "$d") is excluded (client work or minors' data)"
+            list+=("$d")
+        done
+    else
+        while read -r d; do [[ -f "$d/.atlas/model.json" ]] && list+=("$d"); done < <(projects)
+    fi
+    [[ ${#list[@]} -gt 0 ]] || { echo "no project has an atlas model yet"; return 0; }
+    mkdir -p "$STATE_DIR"
+    touch "$STATUS"
+    for d in "${list[@]}"; do
+        line="$(build_one "$d")"
+        printf '%s\n' "$line"
+        [[ "$line" == *$'\t'failed ]] && failed=$((failed + 1))
+        # keep one line per project
+        grep -v -P "^\Q$(basename "$d")\E\t" "$STATUS" > "$STATUS.tmp" || true
+        printf '%s\n' "$line" >> "$STATUS.tmp"
+        sort -o "$STATUS" "$STATUS.tmp" && rm -f -- "$STATUS.tmp"
+    done
+    [[ $failed -eq 0 ]] || die "$failed build(s) failed"
+}
+
+case "${1:-}" in
+    --missing) cmd_missing ;;
+    --status) cmd_status ;;
+    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) cmd_build "$@" ;;
+esac
