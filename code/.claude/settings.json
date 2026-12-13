@@ -1,6 +1,7 @@
 {
   "enabledPlugins": {
-    "workstation-web@workstation": true
+    "workstation-web@workstation": true,
+    "atlas@workstation": true
   },
   "hooks": {
     "SessionStart": [

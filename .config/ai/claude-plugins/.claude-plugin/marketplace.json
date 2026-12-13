@@ -18,12 +18,17 @@
     {
       "name": "workstation-research",
       "source": "./plugins/workstation-research",
-      "description": "Research and law MCP servers (arXiv, Zotero, OpenAlex, Ph\u1edf, Wikipedia, RIS, EUR-Lex)"
+      "description": "Research and law MCP servers (arXiv, Zotero, OpenAlex, Phở, Wikipedia, RIS, EUR-Lex)"
     },
     {
       "name": "workstation-web",
       "source": "./plugins/workstation-web",
       "description": "Web development: Chrome DevTools MCP plus the Modern Web Guidance and Chrome DevTools skills; on only in the general Code role and web projects"
+    },
+    {
+      "name": "atlas",
+      "source": "./plugins/atlas",
+      "description": "Atlas (MIT, vendored and pinned after review): /atlas maps a codebase as nested boxes with arrows and commit history; on in code roles only"
     }
   ]
 }

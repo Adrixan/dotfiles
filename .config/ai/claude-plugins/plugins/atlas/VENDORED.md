@@ -1,0 +1,8 @@
+# atlas, vendored
+
+Upstream: https://github.com/papapitufo/atlas (MIT, Robi Moller). Pinned on purpose: this is third-party code and prompts that run inside Claude sessions, so an upstream change must not reach the agents unreviewed. Update only after a new review of the diff, then bump `version` in `.claude-plugin/plugin.json`.
+
+- Reviewed: tag v0.6.0, commit cac9fe27b6b62d72d260dc6d859d08685c9ad985 (2026-12-12 03:10 UTC; past the 24 h cooldown at review time 2026-12-13).
+- Copied: `hooks/hooks.json`, `skills/atlas/{SKILL.md,build.mjs,turn-hook.mjs,viewer.html,examples/shelf.json}`, `LICENSE`, `CHANGELOG.md`. Left out: docs media, demo, tests, CI, Pi extension.
+- Review (2026-12-13): no npm dependencies; `build.mjs` reads the repo and runs only `git`, writes into `<repo>/.atlas/` and `.git/atlas/enabled`; no network. `turn-hook.mjs` (UserPromptSubmit, Stop) acts only in repos with `.atlas/model.json` and `.git/atlas/enabled`: snapshots the working tree through a private index into `refs/atlas/turns/*` (never pushed by a normal push) and the prompt (first 500 characters) into `.git/atlas/turns.jsonl`, then rebuilds the page in the background; prints nothing. The skill publishes a private artifact by default (`"publish": false` in the model keeps it local); a published page carries the code (`source.json`, secret-like values masked), diffs and the recorded prompts.
+- Workstation patches in `skills/atlas/viewer.html`: Google Fonts link removed (no request to Google; local Inter and Space Grotesk); elkjs 0.9.3 from jsDelivr gets a Subresource Integrity hash (`sha384-KO35c6PFq7tFxAEx6FtATwL9vOBOmCzQYr7GM0iTr3oO22s7Jc9OkclOH4AV7jwK`, checked against the npm tarball; OSV: no advisories for 0.9.3).

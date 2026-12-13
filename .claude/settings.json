@@ -1,5 +1,9 @@
 {
   "cleanupPeriodDays": 365,
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
+    "DISABLE_AUTOUPDATER": "1"
+  },
   "permissions": {
     "deny": [
       "mcp__plugin_workstation-mcp_wikipedia__wikipedia_*",
@@ -19,6 +23,7 @@
     ],
     "defaultMode": "auto"
   },
+  "model": "claude-opus-5-5",
   "hooks": {
     "Stop": [
       {
@@ -49,8 +54,8 @@
           {
             "type": "command",
             "command": "$HOME/.local/bin/rc-rewake",
-            "asyncRewake": true,
-            "timeout": 2100
+            "timeout": 2100,
+            "asyncRewake": true
           }
         ]
       }
@@ -62,7 +67,8 @@
     "workstation-dev@workstation": true,
     "workstation-research@workstation": true,
     "cloudflare@cloudflare": true,
-    "workstation-web@workstation": false
+    "workstation-web@workstation": false,
+    "atlas@workstation": false
   },
   "extraKnownMarketplaces": {
     "workstation": {
@@ -86,7 +92,6 @@
       "effortLevel": "high"
     }
   },
-  "model": "claude-opus-5-5",
   "autoMemoryEnabled": false,
   "skipWorkflowUsageWarning": true,
   "theme": "dark",
@@ -122,9 +127,5 @@
       "**Org-specific CLIs**: None configured",
       "**Routine under /home/Adrixan/Obsidian/Adrixan/Teaching/ prefix**: workspace scratch files belong in `.scratch/` per global CLAUDE.md convention; `.agents/` session-handoff state files are routine read/write locations"
     ]
-  },
-  "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
-    "DISABLE_AUTOUPDATER": "1"
   }
 }
