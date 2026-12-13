@@ -9,3 +9,5 @@ code/helbling-media-downloader/.env.local
 code/petersgasse.at/.env
 .config/termux-ssh/tunnel-token
 .config/termux-ssh/ssh_host_ed25519_key
+.local/share/play-upload-keys/play-publisher.json
+.config/play-publish.env
