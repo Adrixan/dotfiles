@@ -24,6 +24,6 @@ Only Peter's own repositories without client data, minors' or students' data, pe
 
 ## Backends
 - copilot: cpx, Copilot Pro AI credits; default first route.
-- qwen: Qwen Code, pay-as-you-go `qwen4-max`, key `DASHSCOPE_API_KEY` in `~/.config/ai/env.local` (Peter's; never print it). Coding Plan and Token Plan keys must not be used here: their terms forbid scripted use.
+- qwen: Qwen Code, `qwen4-max`; Token Plan key `BAILIAN_TOKEN_PLAN_API_KEY` (preferred when present, Peter's order; its terms forbid scripted use, so runs warn and the key may be suspended) or pay-as-you-go `DASHSCOPE_API_KEY`, both in `~/.config/ai/env.local` (Peter's; never print them). Coding Plan keys are refused.
 - gemini, grok: stubs, not wired yet.
 - media: `delegate media music|voice|visual brief.md` starts the role with the brief; a running role needs the brief by SendMessage (ListAgents); results: `delegate media <role> --results <time>`. Cost rules stay in the media roles.
