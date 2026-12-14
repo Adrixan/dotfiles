@@ -5,6 +5,7 @@
 //   goto <url>
 //   click <role> <name>        click by ARIA role and accessible name (exact=false)
 //   clicktext <text>           click the first visible element with this text
+//   mouseat <text>             real mouse click on the start of a visible text (labels of MDC checkboxes)
 //   fill <label> <value>       fill a textbox by its label
 //   fillrole <role> <name> <value>
 //   check <role> <name>        check a checkbox/radio
@@ -41,6 +42,7 @@ try {
     case 'fill': await page.getByLabel(args[0]).first().fill(args[1], { timeout: 15000 }); console.log('ok'); break;
     case 'fillrole': await page.getByRole(args[0], { name: args[1] }).first().fill(args[2], { timeout: 15000 }); console.log('ok'); break;
     case 'fillsel': await page.locator(args[0]).first().fill(args[1], { timeout: 15000 }); console.log('ok'); break;
+    case 'mouseat': { const l = page.getByText(args[0], { exact: false }).filter({ visible: true }).first(); await l.scrollIntoViewIfNeeded({ timeout: 10000 }); const bx = await l.boundingBox(); await page.mouse.click(bx.x + 20, bx.y + Math.min(8, bx.height / 2)); await page.waitForTimeout(1500); console.log('ok'); break; }
     case 'clicksel': await hit(page.locator(args[0]).first()); await page.waitForTimeout(1500); console.log('ok', page.url()); break;
     case 'force': await page.locator(args[0]).first().click({ force: true, timeout: 10000 }); await page.waitForTimeout(800); console.log('ok'); break;
     case 'check': await page.getByRole(args[0], { name: args[1] }).first().check({ timeout: 15000 }); console.log('ok'); break;

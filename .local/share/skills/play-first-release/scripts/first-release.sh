@@ -105,7 +105,9 @@ step_audience() {
     t=$(pw eval 'document.body.innerText.split(/Step \d of \d, [^\n]*\n/).pop().slice(0,1500)')
     case "$t" in
       *"told us"*) break ;;
-      *"I certify that this app"*) pw clicksel 'role=checkbox[name^="I certify that this app"]' >/dev/null ;;
+      *"I certify that this app"*)
+        # a JS click ticks the hidden input without updating the form, and Next then does nothing (Handduett 2026-12-14)
+        [ "$(pw eval 'document.querySelector("input[type=checkbox]")?.checked')" = true ] || pw mouseat "I certify that this app" >/dev/null ;;
       *"Teacher Approved program"*)
         if [ "${TEACHER:-no}" = yes ]; then pw click radio "Include my app in the Teacher Approved program" >/dev/null
         else pw click radio "Do not include my app in the Teacher Approved program" >/dev/null; fi ;;
@@ -152,13 +154,16 @@ step_settings() {
 addasset() { # <slot label prefix> <file>: open the slot's asset panel, upload, select, add
   local grp=$1 f=$2 n ok="" i
   n=$(basename "$f")
-  pw clicksel "[role=group]:has-text(\"$grp\") >> role=button[name=\"Add assets\"]" >/dev/null; sleep 2
+  # the slot button was "Add assets" until 2026-11, "Open asset library" since 2026-12
+  pw clicksel "[role=group]:has-text(\"$grp\") >> role=button[name=/^(Add assets|Open asset library)$/]" >/dev/null; sleep 2
   pw upload 'input[type=file]' "$f" >/dev/null
   for i in $(seq 1 30); do
     pw clicksel "[aria-label=\"Deselected asset $n\"]" >/dev/null 2>&1 || true
     [ "$(pw eval "document.querySelector('[aria-label=\"Selected asset $n\"]')?'sel':'no'")" = '"sel"' ] && { ok=1; break; }
     # a single-asset slot may already have taken it
     pw snap 2>&1 | grep -q "button \"Remove $n\"" && { ok=2; break; }
+    # since 2026-12 a one-asset slot (icon, feature graphic) takes the upload at once and lists only its name
+    [ "$(pw eval "[...document.querySelectorAll('[role=group]')].some(g=>g.innerText.startsWith('$grp'.replace(' *','').split(' ')[0])&&g.innerText.includes('$n'))")" = true ] && { ok=3; break; }
     sleep 2
   done
   [ -n "$ok" ] || die "could not select asset $n"
@@ -203,9 +208,9 @@ step_listing() {
     pw clicksel 'role=dialog >> role=button[name="Apply"]' >/dev/null; sleep 4
     fill_texts "$L2"
     if ! cmp -s "$WORK/assets/$CODE/$CODE-$s1-icon.png" "$WORK/assets/$CODE/$CODE-$s2-icon.png"; then
-      pw click button "Remove $CODE-$s1-icon.png" >/dev/null; addasset "App icon Your" "$WORK/assets/$CODE/$CODE-$s2-icon.png"; fi
+      pw click button "Remove $CODE-$s1-icon.png" >/dev/null 2>&1 || true; addasset "App icon" "$WORK/assets/$CODE/$CODE-$s2-icon.png"; fi
     if ! cmp -s "$WORK/assets/$CODE/$CODE-$s1-feature.png" "$WORK/assets/$CODE/$CODE-$s2-feature.png"; then
-      pw click button "Remove $CODE-$s1-feature.png" >/dev/null; addasset "Feature graphic Your" "$WORK/assets/$CODE/$CODE-$s2-feature.png"; fi
+      pw click button "Remove $CODE-$s1-feature.png" >/dev/null 2>&1 || true; addasset "Feature graphic" "$WORK/assets/$CODE/$CODE-$s2-feature.png"; fi
     for f in "$WORK/assets/$CODE/$CODE-$s2-"{phone,sevenInch,tenInch}-*.png; do
       [ -e "$f" ] || continue; g=${f/-$s2-/-$s1-}; cmp -s "$f" "$g" || diff=1; done
     if [ $diff = 1 ]; then
