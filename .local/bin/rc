@@ -1799,6 +1799,17 @@ atlas_excluded() {  # client work and minors' data never get atlas (list plus cl
     return 1
 }
 
+DELEGATE_PROJECTS="${DELEGATE_PROJECTS:-$HOME/sync/ai/delegate-projects.txt}"
+delegate_hint() {  # coordinator mode of a project (Peter, 2026-12-14): `delegate project on <p> [--mode auto]`
+    local mode
+    [[ -r "$DELEGATE_PROJECTS" ]] || return 0
+    mode="$(awk -v p="$1" '$1 == p && $1 !~ /^#/ {print $2}' "$DELEGATE_PROJECTS" | tail -n 1)"
+    case "$mode" in
+        auto) printf ' Delegation: ON, mode auto (Peter'"'"'s switch, `delegate project status %s`): you are the coordinator here. Hand well-specified, test-covered tasks (tests, mechanical changes, migrations, refactors under tests, single-module features with acceptance criteria) to `delegate run` without asking (skill delegate: spec, route, review); keep security-sensitive code, architecture decisions, unclear debugging and untested code in this session; review every branch (full diff, checks) before merging. A refusal by the data guard is final.' "$1" ;;
+        ask) printf ' Delegation: ON, mode ask (Peter'"'"'s switch, `delegate project status %s`): for each well-specified, test-covered task, offer once with AskUserQuestion to hand it to `delegate` (skill delegate) or keep it here; review every delegated branch before merging.' "$1" ;;
+    esac
+}
+
 atlas_hint() {  # one context sentence on the project's atlas map (Peter, 2026-12-12); empty for client repos
     local dir="${CODE_DIR}/$1" up
     atlas_excluded "$1" && return 0
@@ -1862,6 +1873,7 @@ cmd_hook() {  # SessionStart hooks: code-session for Code and project roles, gre
         [[ -n "$brief" ]] && printf -v message '[handoff] %s: context handed over with rc code --brief, verbatim:\n\n%s\n\nRead the project'"'"'s AGENTS.md and .agents/ state first, then take this over; tell Peter in one line what you took over.' "$project" "$brief"
         context+=" ${HANDOFF_RULE}"
         context+="$(atlas_hint "$project")"
+        context+="$(delegate_hint "$project")"
         # The start summary (a new session, or a reattached one after rc up) from the project's state files
         [[ "$due" == yes ]] && add_summary message context "$job_brief" "$RC_DIR" "$cur" "${CODE_DIR}/${project}"
         if [[ -z "$message" && "$src" == startup && "$seen" == no ]]; then  # a project without any earlier state
