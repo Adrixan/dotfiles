@@ -4,7 +4,7 @@ description: Hand well-specified, test-covered development work to GitHub Copilo
 ---
 
 # copilot-handoff
-`cpx` runs GitHub Copilot Fusion headless as a regular harness with full tool, file and web access in a fresh git worktree (branch `cpx/<slug>`), then runs the project's tests and prints a summary with the diff. It never merges or pushes. Full reference: `cpx --help` and the README next to the script; health check: `cpx doctor`.
+`cpx` runs GitHub Copilot Fusion headless as a regular harness with full tool, file and web access in a fresh git worktree (branch `cpx/<slug>`), then runs the project's tests and prints a summary with the diff. It never merges or pushes. Full reference: `cpx --help` and the README next to the script; health check: `cpx doctor`. Multi-backend delegation (Copilot or Qwen, routing, sandbox, one ledger): skill `delegate`, which calls cpx for Copilot.
 
 ## Offering it (Peter, 2026-12-12)
 In code projects, when a task fits (section Fit) and cpx would save real cost, ask Peter once with AskUserQuestion whether to hand it to cpx, before starting it yourself; options: hand it to cpx, keep it in this session. Not for every small edit, and not again for the same task after his answer. Unattended sessions do the work themselves and name the cpx candidate in the handoff.

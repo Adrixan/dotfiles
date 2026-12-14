@@ -1,0 +1,26 @@
+---
+name: delegate
+description: Coordinate other coding agents with the `delegate` CLI (project ~/code/agent-orchestrator) to cut Claude cost: write a task spec, let the router pick Copilot Fusion (through cpx) or Qwen on Alibaba Cloud Model Studio (Qwen Code in a bubblewrap sandbox), run it in an isolated git worktree, then review the branch, diff, checks and cost. Also hands media jobs to the ElevenLabs roles (music, voice, visual). Use when Peter asks to delegate, offload, hand off or orchestrate coding work to other agents, Qwen, Copilot, Gemini or Grok, asks for a cheaper way to get routine coding done, or when a Claude code session meets well-specified, test-covered routine tasks (then ask Peter first, as in copilot-handoff).
+---
+
+# delegate
+`delegate` runs one task spec on a cheaper agent and returns a review branch; it never merges or pushes. Project rules and design: `~/code/agent-orchestrator/AGENTS.md`, `docs/design.md`. Copilot specifics (fit, review checklist, credits): skill `copilot-handoff`.
+
+## When
+Same fit as `copilot-handoff`: boilerplate, mechanical changes, test writing, refactors under tests, medium single-module features with tests. Not: security-sensitive code, architecture decisions, untested code, unclear debugging. Ask Peter once per task in code sessions (AskUserQuestion: delegate it, keep it here); unattended sessions do the work themselves and name the candidate in the handoff.
+
+## Data rule
+Only Peter's own repositories without client data, minors' or students' data, personal data or secrets. The router refuses the rest with exit 3 (same guard and deny lists as cpx): do the work in the Claude session, never work around a refusal. Qwen runs on Alibaba Cloud (Singapore, Chinese parent group): nothing confidential in task text either.
+
+## Steps
+1. `delegate new /path/task.md`, fill in: `repo`, `agent` (auto, copilot, qwen), `kind`, `files`, `forbidden`, `tests`, budget, a `# Goal` and bulleted `## Acceptance criteria`. One task per spec, each ending in a green suite; no secrets or personal data in the text.
+2. `delegate route task.md` (data guard, checks, chosen backend), optional `delegate run -n task.md`.
+3. `delegate run task.md` (or `--agent qwen`); `--json` for machine-readable output.
+4. Review like `copilot-handoff` step 3 to 5: full diff (`git -C <worktree> diff <base>..HEAD`), rerun the checks, look for weakened tests, stray files, new dependencies, network or file access; FORBIDDEN or out-of-scope lines in the summary need a look first. Merge by the git rules or drop with `delegate rm <slug> --force` (cpx runs: `cpx rm <slug> --force`).
+5. `delegate ledger` shows runs and this month's cost per backend.
+
+## Backends
+- copilot: cpx, Copilot Pro AI credits; default first route.
+- qwen: Qwen Code, pay-as-you-go `qwen4-max`, key `DASHSCOPE_API_KEY` in `~/.config/ai/env.local` (Peter's; never print it). Coding Plan and Token Plan keys must not be used here: their terms forbid scripted use.
+- gemini, grok: stubs, not wired yet.
+- media: `delegate media music|voice|visual brief.md` starts the role with the brief; a running role needs the brief by SendMessage (ListAgents); results: `delegate media <role> --results <time>`. Cost rules stay in the media roles.
