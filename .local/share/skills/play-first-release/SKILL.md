@@ -39,5 +39,12 @@ One file per app in `~/sync/ai/play-console/apps/<code>.env` (see the existing o
 - **Target audience under 13** adds the Families certification, the Teacher Approved choice and the Families badge in Data safety; 13+ apps go straight to the summary.
 - Managed publishing is off, so an approved app goes live automatically. The deobfuscation-file warning on release is harmless (no R8 mapping).
 
+## Gotchas learned (2026-12-14, Handduett)
+- **Wayland desktop (xps13):** the start command fails with "Missing X server"; add `--ozone-platform=wayland` and export `WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000` when starting it over SSH.
+- **Target audience "I certify" checkbox:** a JS click (the `clicksel` fallback) ticks the hidden input without updating the form; Next then does nothing, with no request and no error. The script now clicks the label with the real mouse (`pw.mjs mouseat`). If the wizard is already stuck, reload the page (unsaved answers reset) and rerun the step.
+- **Asset library (2026-12):** the slot button is "Open asset library" (was "Add assets"); in a translation there is no "Remove <file>" button, an upload into a one-asset slot (icon, feature graphic) replaces the inherited graphic at once. The script handles both. If a run dies mid-listing, nothing is saved: rerun the step.
+- **SSH to xps13 drops long commands** (Cloudflare tunnel): run steps with `setsid nohup … > log &` on the browser host and follow the log.
+- **Feedback survey:** a "Please help us improve Play Console" card in an `about:blank` frame can cover the bottom right corner; close it in its frame (`frame.getByText('No thanks')`).
+
 ## After submitting
 Tick the app in the first-release checklist (full app names, not short codes), record anything new under Gotchas here, and note the state in the kit's `.agents/session-handoff.md`.
