@@ -1662,6 +1662,8 @@ claude_print_only() {  # the hook runs under `claude -p` without Remote Control 
 hook_turn_done() {  # Stop hook (~/.claude/settings.json): a turn of 1 min+ ends with a push to the app
     local input transcript start pushed peerstop now
     input="$(cat)"
+    # OpenBot agents (Claude through OpenBot's Agent SDK client): OpenBot notifies on its own and blocks PushNotification
+    [[ "${CLAUDE_AGENT_SDK_CLIENT_APP:-}" == openbot/* || -n "${OPENBOT_AGENT_PROCESS:-}" ]] && return 0
     if [[ -n "${RC_DIR:-}" ]]; then  # turn ends of rc roles: rc down waits for the end of the handoff turn
         local rid role
         mkdir -p "$TURN_END_DIR"
