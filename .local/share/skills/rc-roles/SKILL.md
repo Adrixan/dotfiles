@@ -6,9 +6,23 @@ description: Start, stop, list and create Claude Code remote-control roles on sc
 # rc-roles
 
 Each role is a `claude-remote-control@<role>` user unit serving one folder; its sessions appear in the
-Claude app under the role's label. Only the greeter starts at boot. `rc` (in `~/.local/bin`) does all
-the work; never call `systemctl` on these units directly, because `rc` adds the RAM, trust and
-busy-session guards.
+Claude app under the role's label. Since 2026-12-16 no role starts at boot (Greeter autostart off). `rc`
+(in `~/.local/bin`) does all the work; never call `systemctl` on these units directly, because `rc` adds
+the RAM, trust and busy-session guards.
+
+## OpenBot first (Peter, 2026-12-16)
+"make sure that the reliance on claude rc sessions is minimized to only things that definitely can't be
+done from within openbot like accessing educator on the remote vm". An OpenBot agent hands work to the
+matching OpenBot teammate (`openbot.list_agents`, `send_message`) instead of starting an rc role: code to
+Code (coding itself through skill `delegate`), research to Research, vault projects and media to Projects &
+Media, trips to Travel, school work to Teaching & PTSD. rc stays only for:
+- educator on edu-micro, reached through the OpenBot teammate Prof. Aufner (a relay to that rc role);
+- client repositories (`rc code --own`): only those sessions enforce the repository's `.claude` denials;
+- the media roles that load the ElevenLabs connector (`rc up music|voice|visual`), when Projects & Media
+  needs ElevenLabs;
+- Peter starting a role himself, and the lease mechanics between schulpc and xps13.
+Scheduled jobs moved to OpenBot routines: aspirations (`aspirations --handoff`), the security scan's
+own-repo fixes (`dispatch.json`), Glimmersteig nightly art. The sections below describe rc for these cases.
 
 ## Commands
 - `rc ls [--running|--short]`: state, sessions, minutes since the last session activity, memory, plugins,

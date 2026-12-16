@@ -7,7 +7,7 @@ description: Hand well-specified, test-covered development work to GitHub Copilo
 `cpx` runs GitHub Copilot Fusion headless as a regular harness with full tool, file and web access in a fresh git worktree (branch `cpx/<slug>`), then runs the project's tests and prints a summary with the diff. It never merges or pushes. Full reference: `cpx --help` and the README next to the script; health check: `cpx doctor`. Multi-backend delegation (Copilot or Qwen, routing, sandbox, one ledger): skill `delegate`, which calls cpx for Copilot.
 
 ## Offering it (Peter, 2026-12-12)
-Since 2026-12-16 (Peter) fitting coding tasks go through skill `delegate` (router: Copilot via cpx first, then Qwen) without asking; call `cpx` directly only when Peter names it. This skill stays the reference for fit, task writing and review.
+Since 2026-12-16 (Peter) fitting coding tasks go through skill `delegate` (router: Gemini, then Copilot via cpx, then Qwen) without asking; call `cpx` directly only when Peter names it. This skill stays the reference for fit, task writing and review.
 
 ## Fit
 Hand over:
