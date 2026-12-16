@@ -184,6 +184,11 @@ busy-session guards.
   headless Claude Haiku hands it to the running session as a local peer; one-way, the receiver cannot
   answer the sender, so ask it to put the result into its files or tell Peter. A stopped role gets
   nothing (`rc up <role> --brief -` instead). Log: `journalctl --user -t rc-send` on the role's host.
+- Answer wanted (reply mailbox, 2026-12-16): `rc send <role> --reply <ID> ...` adds a line asking the
+  session to pipe its answer into `rc reply <ID> -` (stored on the role's host; a second call before the
+  pickup appends); fetch it with `rc reply-get <role> <ID> [--wait MIN]` (exit 3: none yet). For a
+  stopped role add that line to the `--brief` text yourself. A session that gets such a line answers with
+  `rc reply` once its answer is complete. The OpenBot agents "Prof. Aufner" and "Travel" relay this way.
 - Afterwards tell Peter the session label to open and record the handoff in this session's own state
   (handoff, report or project `Memory/`).
 
