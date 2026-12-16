@@ -229,7 +229,7 @@ own-repo fixes (`dispatch.json`), Glimmersteig nightly art. The sections below d
 - The RAM guard of `rc up` stays: never add `--force` to `rc up` on your own; report the refusal and ask.
 - Before `rc new`, settle in one question: name, label, plugins (suggest based on the purpose: code →
   dev; literature, law → research; trips never get a custom role, they use `rc trip`) and a two to four sentence brief that becomes the
-  role's `AGENTS.md`. Custom-role briefs must not contain secrets or personal data of students or family.
+  role's `AGENTS.md`. Custom-role briefs must not contain secrets (no personal-data ban since 2026-12-16, Peter).
 - After `rc up`, tell Peter the session label to open in the Claude app; it appears within about 30 s.
   A role stopped less than about 2 minutes ago starts with a delay (the unit retries).
 - A folder that is not trusted yet cannot start: tell Peter to run `cd <folder> && claude` once in a

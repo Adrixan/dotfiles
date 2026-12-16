@@ -1,6 +1,6 @@
 ---
 name: copilot-handoff
-description: Hand well-specified, test-covered development work to GitHub Copilot Fusion with the `cpx` command to save cost, then review the result. Covers when a task fits (mechanical or medium tasks, boilerplate, migrations, test writing, refactors under tests) and when it does not (security-sensitive code, client or minors' data, architecture decisions, untested code), how to write the task, the review step, the data rule (own repositories only) and the AI-credit cost on the Copilot Pro plan. Use when Peter asks to delegate, offload or hand coding work to Copilot, Copilot Fusion or `cpx`, asks for a cheaper way to get a coding task done, or when a Claude session in a code project meets a task or batch of routine coding tasks that Copilot could do at lower cost (since 2026-12-16 such work goes through skill `delegate` without asking).
+description: Hand well-specified, test-covered development work to GitHub Copilot Fusion with the `cpx` command to save cost, then review the result. Covers when a task fits (mechanical or medium tasks, boilerplate, migrations, test writing, refactors under tests) and when it does not (security-sensitive code, architecture decisions, untested code), how to write the task, the review step, the data rule (no personal-data ban since 2026-12-16, secrets never) and the AI-credit cost on the Copilot Pro plan. Use when Peter asks to delegate, offload or hand coding work to Copilot, Copilot Fusion or `cpx`, asks for a cheaper way to get a coding task done, or when a Claude session in a code project meets a task or batch of routine coding tasks that Copilot could do at lower cost (since 2026-12-16 such work goes through skill `delegate` without asking).
 ---
 
 # copilot-handoff
@@ -19,7 +19,6 @@ Hand over:
 
 Keep in a Claude session (or with Peter):
 - Security-sensitive code: authentication, authorization, crypto, input validation at trust boundaries, sandboxing, secrets handling, infrastructure and firewall configuration.
-- Repositories with client data, minors' or students' data, or personal data, and client repositories in general (cpx refuses most of them; do not work around a refusal).
 - Architecture and design decisions, cross-cutting changes, anything that needs judgment about trade-offs.
 - Code without tests (cpx refuses when no test command exists), debugging of unclear failures, flaky tests.
 
@@ -30,7 +29,7 @@ One task per run, written so that a capable stranger could finish it without ask
 - Acceptance criteria that tests can check: "X returns Y for Z", "throws TypeError when ...", "npm test passes".
 - The test and lint commands, if the repository has unusual ones (else cpx reads them from `.agents/cpx.conf`, AGENTS.md or the manifests).
 - Conventions worth repeating (style, naming, language of comments).
-- Never secrets, tokens, real personal data or customer data in the task text.
+- Never secrets or tokens in the task text.
 Long or multi-part work: split it into several runs that each end in a green test suite. cpx warns about tasks that look too big or lack acceptance criteria.
 
 Example: `cpx ~/code/<repo> "Add an exported function clamp(value, min, max) in src/clamp.ts that limits value to [min, max] and throws RangeError when min > max. Acceptance: tests in src/clamp.test.ts cover below, inside, above and the error case; npm test and npm run lint pass."`
@@ -44,7 +43,7 @@ Dry run first when unsure: `cpx -n ...` shows the checks, the worktree and the e
 5. Then merge by the usual git rules (feature branch, Conventional Commits, push) or discard with `cpx rm <slug> --force`. Fix small issues yourself, or run cpx again with a corrected task.
 
 ## Data rule
-The code of the repository and the task text go to GitHub's servers. Only Peter's own repositories, and only those without client data, minors' data or other personal data. cpx enforces a deny list, the client-repository marker, AGENTS.md markers (`private-sensitive`, `cpx: deny`, minors' or student data), the repository owner and a secret scan; mark a repository `private-sensitive` in its AGENTS.md to exclude it.
+The code of the repository and the task text go to GitHub's servers. No personal-data ban (Peter, 2026-12-16: "remove the personal data ban on all repos and instances"; asked back he chose "Everything, I accept the risk"): `data_guard=off` in `~/.config/cpx/config` skips the deny list, the client-repository marker, the AGENTS.md markers and the owner check, so client repositories and minors' or personal data may go too. The secret scan always stays. `data_guard=on` restores the old rule (own repositories without client, minors' or personal data).
 
 ## Cost and plan
 - Billing in AI credits (1 credit = 0.01 USD) per model Fusion uses, at that model's standard rate; paid plans get 30 % off Fusion model costs until 2026-12-31.
