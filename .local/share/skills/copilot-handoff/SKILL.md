@@ -1,13 +1,13 @@
 ---
 name: copilot-handoff
-description: Hand well-specified, test-covered development work to GitHub Copilot Fusion with the `cpx` command to save cost, then review the result. Covers when a task fits (mechanical or medium tasks, boilerplate, migrations, test writing, refactors under tests) and when it does not (security-sensitive code, client or minors' data, architecture decisions, untested code), how to write the task, the review step, the data rule (own repositories only) and the AI-credit cost on the Copilot Pro plan. Use when Peter asks to delegate, offload or hand coding work to Copilot, Copilot Fusion or `cpx`, asks for a cheaper way to get a coding task done, or when a Claude session in a code project meets a task or batch of routine coding tasks that Copilot could do at lower cost (then ask Peter first).
+description: Hand well-specified, test-covered development work to GitHub Copilot Fusion with the `cpx` command to save cost, then review the result. Covers when a task fits (mechanical or medium tasks, boilerplate, migrations, test writing, refactors under tests) and when it does not (security-sensitive code, client or minors' data, architecture decisions, untested code), how to write the task, the review step, the data rule (own repositories only) and the AI-credit cost on the Copilot Pro plan. Use when Peter asks to delegate, offload or hand coding work to Copilot, Copilot Fusion or `cpx`, asks for a cheaper way to get a coding task done, or when a Claude session in a code project meets a task or batch of routine coding tasks that Copilot could do at lower cost (since 2026-12-16 such work goes through skill `delegate` without asking).
 ---
 
 # copilot-handoff
 `cpx` runs GitHub Copilot Fusion headless as a regular harness with full tool, file and web access in a fresh git worktree (branch `cpx/<slug>`), then runs the project's tests and prints a summary with the diff. It never merges or pushes. Full reference: `cpx --help` and the README next to the script; health check: `cpx doctor`. Multi-backend delegation (Copilot or Qwen, routing, sandbox, one ledger): skill `delegate`, which calls cpx for Copilot.
 
 ## Offering it (Peter, 2026-12-12)
-In code projects, when a task fits (section Fit) and cpx would save real cost, ask Peter once with AskUserQuestion whether to hand it to cpx, before starting it yourself; options: hand it to cpx, keep it in this session. Not for every small edit, and not again for the same task after his answer. Unattended sessions do the work themselves and name the cpx candidate in the handoff.
+Since 2026-12-16 (Peter) fitting coding tasks go through skill `delegate` (router: Copilot via cpx first, then Qwen) without asking; call `cpx` directly only when Peter names it. This skill stays the reference for fit, task writing and review.
 
 ## Fit
 Hand over:

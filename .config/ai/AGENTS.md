@@ -53,7 +53,7 @@ Shared by Claude Code, Antigravity (agy) and OpenCode, configured to behave iden
 - UI: UI work and reviews start from skill `ui-smells` (R1 to R8) beside `modern-web-guidance` (Peter, 2026-12-08).
 - Parity: an app and its MCP server offer the same features under the same rules (validation, confirmation, refusals) from shared code; add a feature to both in one change or list the gap with Peter's reason in the project `AGENTS.md` (Peter, 2026-11-04).
 - Code mode: own MCP servers with > 8 tools or > 12 kB of definitions are code-mode MCPs (search, describe, sandboxed execute; writes only via confirm_write); kit and rules `~/code/mcp-codemode-kit` (Peter, 2026-11-29).
-- Copilot: well-specified, test-covered routine coding tasks in own repos without client or minors' data go to Copilot Fusion via `cpx` (skill `copilot-handoff`); review every diff (Peter, 2026-12-08).
+- Delegation (Peter, 2026-12-16): coding in own repos goes to `delegate` without asking (Copilot, then Qwen; skill `delegate`); Claude writes specs, reviews every diff, merges; codes itself only on refusal or when no backend is left (exit 3, 4).
 - Atlas: in code sessions suggest `/atlas` (local architecture map) when a project lacks `.atlas/model.json`, after larger changes, or when Peter asks how parts connect; `atlas-refresh` rebuilds maps without tokens; never in `~/sync/ai/atlas/exclude.txt` projects (Peter, 2026-12-12).
 - Debug: after two failed attempts stop, re-check assumptions, present alternatives with trade-offs.
 - Loop: DISCOVER (inspect) > DECIDE (security, scope) > ACT (minimal change) > VERIFY. Deliver complete, runnable code, no placeholders or `# TODO` unless asked. Validate inputs, sanitize boundaries, handle errors explicitly, follow openSUSE/Zsh/Docker conventions.
