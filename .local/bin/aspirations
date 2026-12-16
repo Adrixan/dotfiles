@@ -22,6 +22,11 @@ retry_window has passed. A role that is already running is not touched; the run 
 The task is read fresh from CalDAV at every run (no cached copy), so the brief carries the note and
 subtasks as they are at start time.
 
+With --handoff (used by the OpenBot routine of the Infra & Ops agent, Sunday 05:00, since 2026-12-16; the
+systemd timer is off), no rc session is started: the brief is written to ~/.local/state/aspirations/briefs/
+and one JSON line naming the OpenBot teammate and brief file is printed on stdout, while marking,
+started.json and mail work as usual.
+
 Standing rules for every aspiration session (Peter, 2026-11-16), written into each brief:
   - concepts and prototypes only, locally: never deploy, publish, set up hosting, upload to a store or run
     release commands ("for all projects occuring in this list, never deploy but create concepts and
@@ -59,7 +64,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-VERSION = "1.0"
+VERSION = "1.1"
 HOME = Path.home()
 CONFIG = Path(os.environ.get("ASPIRATIONS_CONFIG", HOME / "sync/ai/aspirations/config.toml"))
 STATE = Path(os.environ.get("ASPIRATIONS_STATE", Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "aspirations"))
@@ -92,6 +97,9 @@ class Config:
     mail_account_id: int = 0
     mail_to_name: str = ""
     mail_to_email: str = ""
+    openbot_code: str = "Code"
+    openbot_research: str = "Research"
+    openbot_project: str = "Projects & Media"
 
 
 def load_config(path: Path) -> Config:
@@ -114,6 +122,18 @@ def load_config(path: Path) -> Config:
     cfg.mail_account_id = int(mail.get("account_id", 0))
     cfg.mail_to_name = str(mail.get("to_name", ""))
     cfg.mail_to_email = str(mail.get("to_email", ""))
+    openbot = raw.get("openbot", {})
+    if not isinstance(openbot, dict):
+        raise ValueError("openbot must be a table")
+    for key, attr in (("code", "openbot_code"), ("research", "openbot_research"), ("project", "openbot_project")):
+        if key in openbot:
+            val = openbot[key]
+            if not isinstance(val, str):
+                raise ValueError(f"openbot.{key} must be a non-empty string (max 60 characters)")
+            val = val.strip()
+            if not val or len(val) > 60:
+                raise ValueError(f"openbot.{key} must be a non-empty string (max 60 characters)")
+            setattr(cfg, attr, val)
     if not cfg.rc.startswith("/"):
         raise ValueError("sessions.rc must be an absolute path")
     if not re.fullmatch(r"\d+[hm]", cfg.ttl) or not re.fullmatch(r"\d+[hm]", cfg.research_ttl):
@@ -441,6 +461,16 @@ def route_for(idea: Todo, cfg: Config) -> Route:
     return Route("code-new", slug, ["--ttl", cfg.ttl, *extra])
 
 
+def teammate_for(route: Route, cfg: Config) -> str:
+    if route.kind in ("code", "code-new"):
+        return cfg.openbot_code
+    if route.kind == "research":
+        return cfg.openbot_research
+    if route.kind == "project":
+        return cfg.openbot_project
+    raise ValueError(f"unknown route kind: {route.kind!r}")
+
+
 def clip(text: str, limit: int = PART_MAX) -> str:
     text = text.strip()
     return text if len(text) <= limit else text[:limit].rstrip() + "\n[... cut by the aspirations job; the full text is in the task]"
@@ -459,16 +489,49 @@ def subtree(todos: list[Todo], uid: str, depth: int = 0) -> list[str]:
     return lines
 
 
-def build_brief(idea: Todo, todos: list[Todo], route: Route, cfg: Config, now: datetime) -> str:
+def build_brief(idea: Todo, todos: list[Todo], route: Route, cfg: Config, now: datetime, launcher: str = "rc") -> str:
+    if launcher not in ("rc", "openbot"):
+        raise ValueError(f"unknown launcher: {launcher!r}")
     sub = subtree(todos, idea.uid) or ["(none)"]
-    where = {"code-new": f"a new project ~/code/{route.target} (created by rc with a minimal AGENTS.md)",
-             "code": f"the existing project ~/code/{route.target}",
-             "research": "a deep research topic",
-             "project": f"the vault project \"{route.target}\" (~/Obsidian/Adrixan/AI/Claude.ai/Projects; rc creates the layout for a new one)"}[route.kind]
+    if launcher == "rc":
+        where = {"code-new": f"a new project ~/code/{route.target} (created by rc with a minimal AGENTS.md)",
+                 "code": f"the existing project ~/code/{route.target}",
+                 "research": "a deep research topic",
+                 "project": f"the vault project \"{route.target}\" (~/Obsidian/Adrixan/AI/Claude.ai/Projects; rc creates the layout for a new one)"}[route.kind]
+        intro = (f"picked by the aspirations job on {now.strftime('%Y-%m-%d %H:%M')} (priority {idea.priority or 'none'}; highest open priority, ties to the oldest). "
+                 f"Peter's standing order (2026-11-16): \"pick an idea according to priority, read its note and subtask and start working on it.\" "
+                 f"This session works on it autonomously in {where}.")
+        first_bullet = f"- First call PushNotification once (load it with ToolSearch \"select:PushNotification\" if deferred): \"Aspiration started: {idea.summary[:60]}\".\n"
+        model_bullet = ("- Instructions in the note about models (for example a concept by one model and code by another) are followed with the Agent tool's "
+                        "model override for that part; if that is not possible, say so in the handoff.")
+        approval_bullet = ("- Anything that needs Peter's approval goes to \"Open decisions\" in .agents/session-handoff.md and into one AskUserQuestion: spending "
+                           "money, creating or using accounts or registrations, client or billable actions, messages to other people, dropping scope or a breaking "
+                           "architecture choice, and any later deploy. Do not wait for the answer: continue with everything that does not depend on it.")
+        last_bullet = (f"- When the work is done or only Peter's decisions are left: write .agents/session-handoff.md (trajectory, done, open decisions, next "
+                       f"steps), commit and push it where the project is a repository, then run `rc handoff-done --stop`. The role stops by itself after "
+                       f"{route.args[route.args.index('--ttl') + 1]}, so update the handoff at each milestone.")
+    else:
+        teammate = teammate_for(route, cfg)
+        where = {"code-new": f"a new project ~/code/{route.target} (create the folder, `git init` and a minimal AGENTS.md)",
+                 "code": f"the existing project ~/code/{route.target}",
+                 "research": "a deep research topic",
+                 "project": f"the vault project \"{route.target}\" (~/Obsidian/Adrixan/AI/Claude.ai/Projects; for a new one create the layout from AI/Roles/projects/AGENTS.md)"}[route.kind]
+        intro = (f"picked by the aspirations job on {now.strftime('%Y-%m-%d %H:%M')} (priority {idea.priority or 'none'}; highest open priority, ties to the oldest) "
+                 f"and handed to the OpenBot teammate {teammate}. "
+                 f"Peter's standing order (2026-11-16): \"pick an idea according to priority, read its note and subtask and start working on it.\" "
+                 f"This teammate works on it autonomously in {where}.")
+        first_bullet = ""
+        model_bullet = ("- Coding in Peter's own repositories goes to the `delegate` CLI (skill delegate; Gemini first, then Copilot, then Qwen); "
+                        "the teammate writes specs, reviews and merges. Instructions in the note about models are followed with "
+                        "`delegate run --agent <backend>` where a backend fits; otherwise say so in the handoff.")
+        approval_bullet = ("- Anything that needs Peter's approval (spending money, creating or using accounts or registrations, client or billable actions, "
+                           "messages to other people, dropping scope or a breaking architecture choice, and any later deploy): collect them under "
+                           "\"Open decisions\" in .agents/session-handoff.md and list them in your final answer; do not wait for an answer: continue with everything that does not depend on it.")
+        last_bullet = ("- When the work is done or only Peter's decisions are left: write .agents/session-handoff.md (trajectory, done, open decisions, next "
+                       "steps), commit and push it where the project is a repository, and end with a short report (what was made, open decisions). "
+                       "Never start a Claude rc session (`rc code`, `rc up`, `rc research`, `rc project`).")
     brief = f"""[aspirations] Weekly project idea from Peter's Nextcloud task list "{cfg.parent}" (calendar "{cfg.calendar}"), \
-picked by the aspirations job on {now.strftime('%Y-%m-%d %H:%M')} (priority {idea.priority or 'none'}; highest open priority, ties to the oldest). \
-Peter's standing order (2026-11-16): "pick an idea according to priority, read its note and subtask and start working on it." \
-This session works on it autonomously in {where}.
+{intro}
 
 Idea: {idea.summary}
 Task UID: {idea.uid} (the job marked it IN-PROCESS with the category {cfg.started_category}; leave the task list to Peter)
@@ -484,8 +547,7 @@ Subtasks of the idea, verbatim:
 {chr(10).join(sub)}
 
 How to work:
-- First call PushNotification once (load it with ToolSearch "select:PushNotification" if deferred): "Aspiration started: {idea.summary[:60]}".
-- Standing rule for every idea of this list (Peter, 2026-11-16: "for all projects occuring in this list, never deploy but create \
+{first_bullet}- Standing rule for every idea of this list (Peter, 2026-11-16: "for all projects occuring in this list, never deploy but create \
 concepts and prototypes"): produce concepts and prototypes only, locally. Never deploy or publish anything, never set up hosting, \
 domains, databases or accounts on a server, never upload to an app store or any other store, never run release, deploy or publish \
 commands or workflows. Pushing commits to a private GitHub repository is allowed (backup, not publishing); never make one public.
@@ -497,16 +559,11 @@ asks for within the task at the time of start"): a concept stays a concept, a pr
 completed subtasks are done; whatever the note leaves open goes to "Open decisions", not into extra features.
 - The global rules, the knowledge map and the project's AGENTS.md apply as in any session. For a new code project: write AGENTS.md \
 (goal, stack, conventions, commands, and this standing rule), keep .agents/ state, commit and push as you go (Conventional Commits).
-- Instructions in the note about models (for example a concept by one model and code by another) are followed with the Agent tool's \
-model override for that part; if that is not possible, say so in the handoff.
+{model_bullet}
 - Files the note points to (for example under ~/Downloads) can hold personal or financial data such as voucher codes: read them \
 locally, never commit them, never send them to an external service; use synthetic samples in the repository.
-- Anything that needs Peter's approval goes to "Open decisions" in .agents/session-handoff.md and into one AskUserQuestion: spending \
-money, creating or using accounts or registrations, client or billable actions, messages to other people, dropping scope or a breaking \
-architecture choice, and any later deploy. Do not wait for the answer: continue with everything that does not depend on it.
-- When the work is done or only Peter's decisions are left: write .agents/session-handoff.md (trajectory, done, open decisions, next \
-steps), commit and push it where the project is a repository, then run `rc handoff-done --stop`. The role stops by itself after \
-{route.args[route.args.index('--ttl') + 1]}, so update the handoff at each milestone.
+{approval_bullet}
+{last_bullet}
 """
     if len(brief) > BRIEF_MAX:
         raise RuntimeError(f"brief has {len(brief)} characters (max {BRIEF_MAX}): shorten the note or the subtasks")
@@ -542,6 +599,24 @@ def save_started(path: Path, data: dict[str, Any]) -> None:
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     tmp.replace(path)
+
+
+def write_brief(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(path.parent, 0o700)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def role_active(role: str) -> bool:
@@ -644,12 +719,16 @@ def run(args: argparse.Namespace) -> int:
     cfg = load_config(Path(args.config))
     STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
     log = Log(None if args.dry_run else STATE / "aspirations.log")
-    lock = (STATE / "lock").open("w")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        print("another aspirations run holds the lock", file=sys.stderr)
-        return EXIT_BUSY
+    with (STATE / "lock").open("w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("another aspirations run holds the lock", file=sys.stderr)
+            return EXIT_BUSY
+        return _run_locked(args, cfg, log)
+
+
+def _run_locked(args: argparse.Namespace, cfg: Config, log: Log) -> int:
     now = datetime.now().astimezone()
     started_file = STATE / "started.json"
     started = load_started(started_file)
@@ -661,6 +740,8 @@ def run(args: argparse.Namespace) -> int:
     except Exception as exc:  # noqa: BLE001
         log(f"FAILED reading the task list: {exc}")
         notify(cfg, log, "Aspirations: task list not readable", f"The weekly aspirations job could not read the task list:\n\n{exc}\n\nLog: {STATE / 'aspirations.log'}", mail)
+        if args.handoff:
+            print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False), flush=True)
         return EXIT_FAIL
     log(f"{cfg.parent}: {len(rows)} idea(s), {sum(1 for r in rows if r[1])} open")
     for t, ok, why in rows:
@@ -670,15 +751,63 @@ def run(args: argparse.Namespace) -> int:
         log("nothing to start")
         if cfg.notify_empty:
             notify(cfg, log, "Aspirations: no open idea", f"The weekly aspirations job found no open idea under \"{cfg.parent}\" in the task list \"{cfg.calendar}\"; nothing started.", mail)
+        if args.handoff:
+            print(json.dumps({"status": "none"}, ensure_ascii=False), flush=True)
         return EXIT_OK
     idea = candidates[0]
+    launcher = "openbot" if args.handoff else "rc"
     try:
         route = route_for(idea, cfg)
-        brief = build_brief(idea, todos, route, cfg, now)
+        brief = build_brief(idea, todos, route, cfg, now, launcher=launcher)
     except Exception as exc:  # noqa: BLE001
         log(f"FAILED preparing {idea.summary!r}: {exc}")
         notify(cfg, log, f"Aspirations: {idea.summary} not started", f"The weekly aspirations job could not prepare \"{idea.summary}\":\n\n{exc}", mail)
+        if args.handoff:
+            print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False), flush=True)
         return EXIT_FAIL
+    if args.handoff:
+        teammate = teammate_for(route, cfg)
+        slug = slugify(idea.summary)[:50] or slugify(idea.uid)[:50] or "idea"
+        brief_path = (STATE / "briefs" / f"{now:%Y-%m-%d}-{slug}.md").absolute()
+        brief_file = str(brief_path)
+        log(f"pick: {idea.summary} (uid {idea.uid}) -> {route.kind} {route.target}, openbot teammate {teammate}")
+        if args.dry_run:
+            print(f"\nwould hand off to OpenBot teammate {teammate} -> {brief_file} ({len(brief)} characters)\n")
+            print(brief)
+            print(json.dumps({"status": "dry-run", "agent": teammate, "kind": route.kind, "target": route.target,
+                              "idea": idea.summary, "uid": idea.uid, "brief_file": brief_file}, ensure_ascii=False), flush=True)
+            return EXIT_OK
+        try:
+            write_brief(brief_path, brief)
+        except Exception as exc:  # noqa: BLE001
+            log(f"FAILED writing brief {brief_file}: {exc}")
+            notify(cfg, log, f"Aspirations: {idea.summary} not started", f"The weekly aspirations job could not write the brief for \"{idea.summary}\":\n\n{exc}", mail)
+            print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False), flush=True)
+            return EXIT_FAIL
+        started[idea.uid] = {"summary": idea.summary, "role": f"openbot:{teammate}",
+                             "started": now.isoformat(timespec="seconds"), "brief_file": brief_file}
+        save_started(started_file, started)
+        marked = ""
+        mark_err = ""
+        try:
+            note = f"[aspirations {now.strftime('%Y-%m-%d %H:%M')}] handed to the OpenBot teammate {teammate}"
+            dav.put(idea.href, mark_started(raw[idea.href], idea.uid, cfg.started_category, note, now), idea.etag)
+            log(f"marked {idea.uid} IN-PROCESS")
+        except Exception as exc:  # noqa: BLE001
+            mark_err = str(exc)
+            marked = f"\n\nWarning: marking the task IN-PROCESS failed ({exc}); the local list {started_file} keeps the next run from picking it again."
+            log(f"MARK FAILED: {exc}")
+        notify(cfg, log, f"Aspiration started: {idea.summary}",
+               f"This week's idea: {idea.summary} (priority {idea.priority or 'none'}).\n"
+               f"Handed to the OpenBot teammate {teammate}.\n"
+               f"Brief: {brief_file}\n\n"
+               f"It works on its own and collects decisions for you under \"Open decisions\" in its handoff.{marked}", mail)
+        payload: dict[str, Any] = {"status": "started", "agent": teammate, "kind": route.kind, "target": route.target,
+                                   "idea": idea.summary, "uid": idea.uid, "brief_file": brief_file}
+        if mark_err:
+            payload["warning"] = f"marking the task IN-PROCESS failed: {mark_err}"
+        print(json.dumps(payload, ensure_ascii=False), flush=True)
+        return EXIT_OK if not marked else EXIT_FAIL
     log(f"pick: {idea.summary} (uid {idea.uid}) -> {route.kind} {route.target}, role {route.role()}")
     if args.dry_run:
         print(f"\nwould run: {' '.join(route.command(cfg.rc))}   (brief on stdin, {len(brief)} characters)\n")
@@ -710,6 +839,7 @@ def run(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="aspirations", description=__doc__.split("\n\n")[0])
     p.add_argument("-n", "--dry-run", action="store_true", help="read the list and show the pick, command and brief; no rc, no task change, no mail")
+    p.add_argument("--handoff", action="store_true", help="hand the brief to an OpenBot teammate: write it to a file and print one JSON line; no rc")
     p.add_argument("--no-mail", action="store_true", help="real run without the mail")
     p.add_argument("--config", default=str(CONFIG))
     p.add_argument("--version", action="version", version=VERSION)

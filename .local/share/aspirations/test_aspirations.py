@@ -1,16 +1,22 @@
 """Tests for ~/.local/bin/aspirations: python3 -I ~/.local/share/aspirations/test_aspirations.py"""
 from __future__ import annotations
 
+import contextlib
 import importlib.machinery
 import importlib.util
+import io
+import json
+import os
+import stat
 import subprocess
 import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
-PATH = Path.home() / ".local/bin/aspirations"
+PATH = Path(os.environ.get("ASPIRATIONS_SCRIPT", Path.home() / ".local/bin/aspirations"))
 loader = importlib.machinery.SourceFileLoader("aspirations", str(PATH))
 spec = importlib.util.spec_from_loader("aspirations", loader)
 A = importlib.util.module_from_spec(spec)
@@ -285,6 +291,237 @@ class Misc(unittest.TestCase):
                 A.load_config(Path(f.name))
         finally:
             Path(f.name).unlink()
+
+
+class Handoff(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.state = self.root / "state"
+        self.code_dir = self.root / "code"
+        self.code_dir.mkdir(parents=True)
+        self.cfg_path = self.root / "config.toml"
+        self.cfg_path.write_text(f'[sessions]\ncode_dir = "{self.code_dir}"\n')
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _make_fake_dav(self, objs: list[str], *, put_error: Exception | None = None, todos_error: Exception | None = None):
+        parsed = []
+        raw = {}
+        for i, o in enumerate(objs):
+            href = f"/remote.php/dav/calendars/u/tasks/{i}.ics"
+            raw[href] = o
+            parsed += A.parse_todos(o, href, f'"e{i}"')
+        puts: list[tuple[str, str, str]] = []
+
+        class FakeCalDAV:
+            def __init__(self, env, calendar):
+                self.env = env
+                self.calendar = calendar
+
+            def todos(self):
+                if todos_error:
+                    raise todos_error
+                return list(parsed), dict(raw)
+
+            def put(self, href: str, ics: str, etag: str) -> None:
+                puts.append((href, ics, etag))
+                if put_error:
+                    raise put_error
+
+        return FakeCalDAV, puts
+
+    def _run_cli(self, argv: list[str], fake_dav_cls, *, send_mail=None) -> tuple[int, str]:
+        buf = io.StringIO()
+        fake_env = {"NEXTCLOUD_HOST": "https://nc.example", "NEXTCLOUD_USERNAME": "u", "NEXTCLOUD_PASSWORD": "p"}
+        def forbid(*a, **kw):
+            raise AssertionError("rc must not be called in handoff mode")
+        patches = [
+            mock.patch.object(A, "STATE", self.state),
+            mock.patch.object(A, "CalDAV", fake_dav_cls),
+            mock.patch.object(A, "load_env", return_value=fake_env),
+            mock.patch.object(A, "start_session", side_effect=forbid),
+            mock.patch.object(A, "role_active", side_effect=forbid),
+        ]
+        if send_mail is not None:
+            patches.append(mock.patch.object(A, "send_mail", side_effect=send_mail))
+        with contextlib.ExitStack() as stack:
+            for p in patches:
+                stack.enter_context(p)
+            with contextlib.redirect_stdout(buf):
+                rc = A.main(argv)
+        return rc, buf.getvalue()
+
+    def test_teammate_for_and_openbot_config(self) -> None:
+        cfg = A.Config()
+        self.assertEqual(A.teammate_for(A.Route("code", "app", []), cfg), "Code")
+        self.assertEqual(A.teammate_for(A.Route("code-new", "app", []), cfg), "Code")
+        self.assertEqual(A.teammate_for(A.Route("research", "topic", []), cfg), "Research")
+        self.assertEqual(A.teammate_for(A.Route("project", "proj", []), cfg), "Projects & Media")
+
+        custom_path = self.root / "custom.toml"
+        custom_path.write_text('[openbot]\ncode = "  Dev Team  "\nresearch = "Lab"\nproject = "Vault Lead"\n')
+        custom = A.load_config(custom_path)
+        self.assertEqual(A.teammate_for(A.Route("code", "app", []), custom), "Dev Team")
+        self.assertEqual(A.teammate_for(A.Route("code-new", "app", []), custom), "Dev Team")
+        self.assertEqual(A.teammate_for(A.Route("research", "topic", []), custom), "Lab")
+        self.assertEqual(A.teammate_for(A.Route("project", "proj", []), custom), "Vault Lead")
+
+        for bad in (
+            '[openbot]\ncode = ""\n',
+            '[openbot]\nresearch = "   "\n',
+            f'[openbot]\nproject = "{"x" * 61}"\n',
+            '[openbot]\ncode = 42\n',
+            'openbot = "not-a-table"\n',
+        ):
+            bad_path = self.root / "bad.toml"
+            bad_path.write_text(bad)
+            with self.assertRaises(ValueError, msg=bad):
+                A.load_config(bad_path)
+
+        ok60_path = self.root / "ok60.toml"
+        ok60_path.write_text(f'[openbot]\ncode = "{"a" * 60}"\n')
+        self.assertEqual(A.load_config(ok60_path).openbot_code, "a" * 60)
+
+    def test_build_brief_openbot_and_rc(self) -> None:
+        ts = todos(vtodo("p", "Aspirations"), vtodo("i", "Gutschein App", "p", description="PHP note", priority="2"))
+        cfg = A.Config()
+        now = datetime(2026, 12, 20, 5, 0)
+        for kind, target, agent, expected_where in (
+            ("code-new", "gutschein-app", "Code", "a new project ~/code/gutschein-app (create the folder, `git init` and a minimal AGENTS.md)"),
+            ("code", "gutschein-app", "Code", "the existing project ~/code/gutschein-app"),
+            ("research", "Gutschein App", "Research", "a deep research topic"),
+            ("project", "Gutschein App", "Projects & Media",
+             'the vault project "Gutschein App" (~/Obsidian/Adrixan/AI/Claude.ai/Projects; for a new one create the layout from AI/Roles/projects/AGENTS.md)'),
+        ):
+            route = A.Route(kind, target, ["--ttl", "12h"])
+            brief = A.build_brief(ts[1], ts, route, cfg, now, launcher="openbot")
+            self.assertIn(f"handed to the OpenBot teammate {agent}", brief)
+            self.assertIn(f"This teammate works on it autonomously in {expected_where}.", brief)
+            self.assertIn("delegate", brief)
+            self.assertIn("delegate run --agent <backend>", brief)
+            self.assertIn("Never start a Claude rc session (`rc code`, `rc up`, `rc research`, `rc project`).", brief)
+            self.assertIn('list them in your final answer; do not wait for an answer: continue with everything that does not depend on it.', brief)
+            for forbidden in ("PushNotification", "handoff-done", "AskUserQuestion", "--ttl"):
+                self.assertNotIn(forbidden, brief)
+            without_never = brief.replace("Never start a Claude rc session (`rc code`, `rc up`, `rc research`, `rc project`).", "")
+            self.assertNotIn("rc ", without_never)
+
+        route = A.Route("code-new", "gutschein-app", ["--ttl", "12h"])
+        rc_default = A.build_brief(ts[1], ts, route, cfg, now)
+        rc_explicit = A.build_brief(ts[1], ts, route, cfg, now, launcher="rc")
+        self.assertEqual(rc_default, rc_explicit)
+        self.assertIn("PushNotification", rc_explicit)
+        self.assertIn("rc handoff-done --stop", rc_explicit)
+        self.assertIn("AskUserQuestion", rc_explicit)
+        self.assertIn("after 12h", rc_explicit)
+
+        huge_subs = [vtodo(f"s{n}", f"Sub {n}", "i", description="x" * 1800) for n in range(15)]
+        ts_huge = todos(vtodo("p", "Aspirations"), vtodo("i", "Huge", "p"), *huge_subs)
+        with self.assertRaises(RuntimeError):
+            A.build_brief(ts_huge[1], ts_huge, route, cfg, now, launcher="openbot")
+
+    def test_run_handoff_starts_writes_brief_marks_and_prints_json(self) -> None:
+        fake_dav, puts = self._make_fake_dav([
+            vtodo("p", "Aspirations"),
+            vtodo("i1", "New Prototype", "p", priority="1", description="Build a prototype"),
+        ])
+        rc, out = self._run_cli(["--handoff", "--no-mail", "--config", str(self.cfg_path)], fake_dav)
+        self.assertEqual(rc, A.EXIT_OK)
+        last_line = out.strip().splitlines()[-1]
+        data = json.loads(last_line)
+        self.assertEqual(data["status"], "started")
+        self.assertEqual(data["agent"], "Code")
+        self.assertEqual(data["kind"], "code-new")
+        self.assertEqual(data["target"], "new-prototype")
+        self.assertEqual(data["idea"], "New Prototype")
+        self.assertEqual(data["uid"], "i1")
+
+        brief_path = Path(data["brief_file"])
+        self.assertTrue(brief_path.is_absolute())
+        self.assertTrue(brief_path.is_file())
+        self.assertEqual(stat.S_IMODE(brief_path.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(brief_path.parent.stat().st_mode), 0o700)
+        self.assertIn("handed to the OpenBot teammate Code", brief_path.read_text())
+
+        started = json.loads((self.state / "started.json").read_text())
+        self.assertEqual(started["i1"]["role"], "openbot:Code")
+        self.assertEqual(started["i1"]["brief_file"], str(brief_path))
+
+        self.assertEqual(len(puts), 1)
+        self.assertIn("STATUS:IN-PROCESS", puts[0][1])
+        self.assertIn("handed to the OpenBot teammate Code", A.parse_todos(puts[0][1])[0].description)
+
+    def test_run_handoff_no_open_idea(self) -> None:
+        fake_dav, puts = self._make_fake_dav([
+            vtodo("p", "Aspirations"),
+            vtodo("i1", "Already Done", "p", status="COMPLETED"),
+        ])
+        rc, out = self._run_cli(["--handoff", "--no-mail", "--config", str(self.cfg_path)], fake_dav)
+        self.assertEqual(rc, A.EXIT_OK)
+        self.assertEqual(json.loads(out.strip().splitlines()[-1]), {"status": "none"})
+        self.assertEqual(puts, [])
+
+    def test_run_handoff_dry_run_changes_nothing(self) -> None:
+        fake_dav, puts = self._make_fake_dav([
+            vtodo("p", "Aspirations"),
+            vtodo("i1", "Dry Idea", "p", priority="2", categories="research"),
+        ])
+        rc, out = self._run_cli(["--handoff", "--dry-run", "--config", str(self.cfg_path)], fake_dav)
+        self.assertEqual(rc, A.EXIT_OK)
+        self.assertIn("handed to the OpenBot teammate Research", out)
+        data = json.loads(out.strip().splitlines()[-1])
+        self.assertEqual(data["status"], "dry-run")
+        self.assertEqual(data["agent"], "Research")
+        self.assertFalse(Path(data["brief_file"]).exists())
+        self.assertFalse((self.state / "started.json").exists())
+        self.assertEqual(puts, [])
+
+    def test_run_handoff_mark_failure_warns_and_exits_fail(self) -> None:
+        fake_dav, _ = self._make_fake_dav([
+            vtodo("p", "Aspirations"),
+            vtodo("i1", "Marked Fail", "p", priority="1"),
+        ], put_error=RuntimeError("HTTP 412"))
+        rc, out = self._run_cli(["--handoff", "--no-mail", "--config", str(self.cfg_path)], fake_dav)
+        self.assertEqual(rc, A.EXIT_FAIL)
+        data = json.loads(out.strip().splitlines()[-1])
+        self.assertEqual(data["status"], "started")
+        self.assertIn("HTTP 412", data["warning"])
+        self.assertTrue(Path(data["brief_file"]).is_file())
+
+    def test_run_handoff_read_failure_prints_failed_json(self) -> None:
+        fake_dav, _ = self._make_fake_dav([], todos_error=RuntimeError("CalDAV down"))
+        rc, out = self._run_cli(["--handoff", "--no-mail", "--config", str(self.cfg_path)], fake_dav)
+        self.assertEqual(rc, A.EXIT_FAIL)
+        data = json.loads(out.strip().splitlines()[-1])
+        self.assertEqual(data, {"status": "failed", "error": "CalDAV down"})
+
+    def test_run_handoff_prepare_failure_prints_failed_json(self) -> None:
+        fake_dav, _ = self._make_fake_dav([
+            vtodo("p", "Aspirations"),
+            vtodo("i1", "Bad Route", "p", categories="code:does-not-exist"),
+        ])
+        rc, out = self._run_cli(["--handoff", "--no-mail", "--config", str(self.cfg_path)], fake_dav)
+        self.assertEqual(rc, A.EXIT_FAIL)
+        data = json.loads(out.strip().splitlines()[-1])
+        self.assertEqual(data["status"], "failed")
+        self.assertIn("does-not-exist", data["error"])
+
+    def test_run_handoff_mail_content(self) -> None:
+        fake_dav, _ = self._make_fake_dav([
+            vtodo("p", "Aspirations"),
+            vtodo("i1", "Vault Idea", "p", categories="project"),
+        ])
+        sent: list[tuple[str, str]] = []
+        rc, out = self._run_cli(["--handoff", "--config", str(self.cfg_path)], fake_dav,
+                                send_mail=lambda cfg, subj, body: sent.append((subj, body)))
+        self.assertEqual(rc, A.EXIT_OK)
+        data = json.loads(out.strip().splitlines()[-1])
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0][0], "Aspiration started: Vault Idea")
+        self.assertIn("Projects & Media", sent[0][1])
+        self.assertIn(data["brief_file"], sent[0][1])
 
 
 if __name__ == "__main__":
