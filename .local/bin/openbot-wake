@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# openbot-wake: run a (paused) OpenBot routine from a local script, so a detached job can wake an agent and
+# continue the wait it opened with openbot.await_event. The agent needs "Local scripts" on in its agent settings
+# (otherwise HTTP 403). Endpoint and auth header come from OpenBot's own files; the token is never printed.
+# Usage: openbot-wake <agentId> <routineId> <waitId|-> <payload>
+#   waitId "-" runs the routine without continuing a wait. Payload is cut to 1000 characters.
+# Exit: 0 accepted, 2 usage, 3 OpenBot automation files missing, other: curl's exit code (response on stderr).
+set -euo pipefail
+
+dir=${OPENBOT_AUTOMATION_DIR:-$HOME/.config/OpenBot/automation}
+uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+
+if [[ $# -ne 4 || ! $1 =~ ^agent-${uuid}$ || ! $2 =~ ^${uuid}$ || ! ( $3 == - || $3 =~ ^${uuid}$ ) ]]; then
+  echo "usage: openbot-wake <agent-uuid> <routine-uuid> <wait-uuid|-> <payload>" >&2
+  exit 2
+fi
+if [[ ! -r $dir/url || ! -r $dir/headers ]]; then
+  echo "openbot-wake: $dir/url or headers missing (OpenBot not set up on this host?)" >&2
+  exit 3
+fi
+
+body=$(python3 -I -c '
+import json, sys
+d = {"payload": sys.argv[1][:1000]}
+if sys.argv[2] != "-":
+    d["waitId"] = sys.argv[2]
+print(json.dumps(d))' "$4" "$3")
+
+# Retries cover an OpenBot restart (unit restarts within about 10 s) or a short outage.
+out=$(curl -sS --max-time 30 --retry 6 --retry-delay 20 --retry-connrefused \
+  -X POST "$(<"$dir/url")/v1/agents/$1/routines/$2/run" \
+  -H @"$dir/headers" -H 'Content-Type: application/json' --data-binary @- \
+  -w '\n%{http_code}' <<<"$body") || { rc=$?; echo "openbot-wake: curl failed ($rc)" >&2; exit "$rc"; }
+
+code=${out##*$'\n'}
+if [[ $code != 2?? ]]; then
+  echo "openbot-wake: HTTP $code ${out%$'\n'*}" >&2
+  exit 22
+fi
