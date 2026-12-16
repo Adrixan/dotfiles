@@ -1,13 +1,13 @@
 ---
 name: copilot-handoff
-description: Hand well-specified, test-covered development work to GitHub Copilot Fusion with the `cpx` command to save cost, then review the result. Covers when a task fits (mechanical or medium tasks, boilerplate, migrations, test writing, refactors under tests) and when it does not (security-sensitive code, architecture decisions, untested code), how to write the task, the review step, the data rule (no personal-data ban since 2026-12-16, secrets never) and the AI-credit cost on the Copilot Pro plan. Use when Peter asks to delegate, offload or hand coding work to Copilot, Copilot Fusion or `cpx`, asks for a cheaper way to get a coding task done, or when a Claude session in a code project meets a task or batch of routine coding tasks that Copilot could do at lower cost (since 2026-12-16 such work goes through skill `delegate` without asking).
+description: Hand well-specified, test-covered development work to GitHub Copilot Fusion with the `cpx` command when explicitly requested, then review the result. Covers when a task fits (mechanical or medium tasks, boilerplate, migrations, test writing, refactors under tests) and when it does not (security-sensitive code, architecture decisions, untested code), how to write the task, the review step, the data rule (no personal-data ban since 2026-12-16, secrets never) and the AI-credit cost on the Copilot Pro plan. In OpenBot, prefer native `send_message` delegation to `Copilot Engineer` via skill `native-coding-delegation`.
 ---
 
 # copilot-handoff
-`cpx` runs GitHub Copilot Fusion headless as a regular harness with full tool, file and web access in a fresh git worktree (branch `cpx/<slug>`), then runs the project's tests and prints a summary with the diff. It never merges or pushes. Full reference: `cpx --help` and the README next to the script; health check: `cpx doctor`. Multi-backend delegation (Copilot or Qwen, routing, sandbox, one ledger): skill `delegate`, which calls cpx for Copilot.
+`cpx` runs GitHub Copilot Fusion headless as a regular harness with full tool, file and web access in a fresh git worktree (branch `cpx/<slug>`), then runs the project's tests and prints a summary with the diff. It never merges or pushes. Full reference: `cpx --help` and the README next to the script; health check: `cpx doctor`. In OpenBot, `delegate` is retired in favour of native `send_message` delegation (`native-coding-delegation` skill, routing to `Gemini Specialist`, `Copilot Engineer`, and `OpenCode Specialist`).
 
 ## Offering it (Peter, 2026-12-12)
-Since 2026-12-16 (Peter) fitting coding tasks go through skill `delegate` (router: Gemini, then Copilot via cpx, then Qwen) without asking; call `cpx` directly only when Peter names it. This skill stays the reference for fit, task writing and review.
+In OpenBot, fitting coding subtasks go natively via `send_message` (`native-coding-delegation` skill); call `cpx` directly only when Peter names it or from an external CLI session. This skill stays the reference for fit, task writing and review.
 
 ## Fit
 Hand over:
