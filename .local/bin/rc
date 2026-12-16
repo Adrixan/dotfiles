@@ -65,10 +65,14 @@
 #                                           Claude Haiku there sends it with SendMessage to the local peer; one-way, for
 #                                           shells without cross-session SendMessage (OpenBot agents); --reply ID asks
 #                                           the session to answer with rc reply ID, which rc reply-get then fetches
-#   rc reply <ID> [TEXT|-]                  run by a role's session: stores its answer to an rc send --reply ID on its
-#                                           own host (a second call before the pickup appends)
-#   rc reply-get <role> <ID> [--wait MIN]   prints the answer to ID from the role's host and marks it read; waits up
-#                                           to MIN minutes for it (default 0); exit 3: no answer yet
+#   rc reply <ID> [--interim] [TEXT|-]      run by a role's session: stores its answer to an rc send --reply ID on its
+#                                           own host (a second call before the pickup appends); --interim marks a
+#                                           status update, the final answer follows with a call without it
+#   rc reply-get <role> <ID> [--wait T] [--final]  prints the answer to ID from the role's host and marks it read;
+#                                           waits up to T (90s, 15m, 1h; a bare number is minutes; default 0);
+#                                           --final prints interim answers as they come and waits for the final one;
+#                                           exit 0 final answer, 3 none yet, 4 interim answer (final one pending),
+#                                           5 role host not reachable
 #   rc media-policy                        ElevenLabs only in the media roles: writes or removes the connector
 #                                           deny in every role folder's .claude/settings.local.json (rc up does it too)
 #   rc quiet [--wait MIN]                   exit 0 once no running role (Greeter included) is in a turn
@@ -764,7 +768,7 @@ cmd_send_local() {  # rc send-local <role> --from LABEL [--reply ID] < text: on 
         oneway="the sender cannot read a SendMessage reply; it waits for the answer you hand to rc reply (see the last line of the message)"
     fi
     text="$(send_read_text stdin "")" || exit 1
-    [[ -z "$id" ]] || text+=$'\n\n'"[Reply expected: the sender (Peter's chat in OpenBot) sees only what you hand back. When your answer for Peter is complete, pipe it once, in full and as Markdown, into: rc reply ${id} -   (a later call before the pickup appends, e.g. for a result after a long job)]"
+    [[ -z "$id" ]] || text+=$'\n\n'"[Reply expected: the sender (Peter's chat in OpenBot) sees only what you hand back. When your answer for Peter is complete, pipe it once, in full and as Markdown, into: rc reply ${id} -   A status update before that (e.g. a long job started) goes to: rc reply ${id} --interim -   and the complete answer still follows with: rc reply ${id} -   (the sender waits for that one). Do not pass this request on to another session (Greeter, a code or research role): when it needs data or tools your role cannot reach (e.g. Nextcloud, deep research), answer at once with rc reply ${id} - naming what is missing, so the sender does that part itself.]"
     systemctl --user is-active --quiet "$(unit "$r")" ||
         die "rc send: $r is not running on $(local_host) (a stopped role takes a brief: rc up $r --brief -)"
     dir="$(conf_get "$r" RC_DIR)"; name="$(conf_get "$r" RC_NAME)"
@@ -796,65 +800,120 @@ MESSAGE>>>"
 
 # Reply mailbox (Peter, 2026-12-16: educator and trips in the OpenBot chat): rc send --reply ID asks the session to
 # hand its answer to rc reply ID, which stores it on the role's own host; the sender fetches it with rc reply-get over
-# the SSH path rc send uses, so the role hosts need no way back to the sender's machine. Picked-up answers stay as
-# <ID>.md.read; everything older than REPLY_KEEP_DAYS goes.
+# the SSH path rc send uses, so the role hosts need no way back to the sender's machine. Files per ID: <ID>.md
+# unread text, <ID>.final a final answer is in it (rc reply without --interim), <ID>.md.read everything picked up,
+# <ID>.done the final answer was picked up; <ID>.lock serialises writer and reader. Interim answers (status updates)
+# no longer look final to the sender: reply-read exits 4 for them, and a later answer is stored even after a pickup
+# (2026-12-16: a relay took an interim answer for the result and the session's real answer was refused).
+# Everything older than REPLY_KEEP_DAYS goes.
 OUTBOX_DIR="${STATE_DIR}/send-outbox"
 REPLY_MAX_CHARS=60000
 REPLY_KEEP_DAYS=7
 REPLY_POLL_SEC=5
 REPLY_CHUNK_SEC=300  # one SSH call waits at most this long
+REPLY_WAIT_MAX_SEC=86400
 
 reply_check_id() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || die "rc reply: ID must be 1 to 64 letters, digits, '.', '_' or '-'"; }
 
-cmd_reply() {  # rc reply <ID> [TEXT|-]: on the role's host, by its session
-    local id="${1:-}" text="" f
+reply_wait_sec() {  # reply_wait_sec <90s|15m|1h|N>: seconds (a bare number is minutes, as before)
+    local v="$1" n unit
+    [[ "$v" =~ ^([0-9]{1,5})([smh]?)$ ]] || die "rc reply-get: --wait takes 90s, 15m, 1h or whole minutes"
+    n="${BASH_REMATCH[1]}"; unit="${BASH_REMATCH[2]:-m}"
+    case "$unit" in s) ;; m) n=$(( n * 60 )) ;; h) n=$(( n * 3600 )) ;; esac
+    (( n <= REPLY_WAIT_MAX_SEC )) || die "rc reply-get: --wait at most 24h"
+    echo "$n"
+}
+
+cmd_reply() {  # rc reply <ID> [--interim] [TEXT|-]: on the role's host, by its session
+    local id="${1:-}" text="" have=stdin interim=no f
     reply_check_id "$id"; shift
-    if [[ $# -gt 0 && "$1" != - ]]; then text="$1"; else text="$(head -c $((REPLY_MAX_CHARS * 4 + 1)))"; fi
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --interim) interim=yes; shift ;;
+            -) have=stdin; shift ;;
+            *) [[ "$have" == stdin && -z "$text" ]] || die "rc reply: one TEXT argument at most (quote it)"; text="$1"; have=arg; shift ;;
+        esac
+    done
+    [[ "$have" == arg ]] || text="$(head -c $((REPLY_MAX_CHARS * 4 + 1)))"
     [[ -n "${text//[[:space:]]/}" ]] || die "rc reply: empty answer"
     (( ${#text} <= REPLY_MAX_CHARS )) || die "rc reply: answer longer than ${REPLY_MAX_CHARS} characters (put long documents in a file and name its path)"
     mkdir -p -m 700 "$OUTBOX_DIR"
     find "$OUTBOX_DIR" -type f -mtime +"$REPLY_KEEP_DAYS" -delete 2>/dev/null || true
     f="${OUTBOX_DIR}/${id}.md"
-    [[ -e "$f.read" && ! -e "$f" ]] && die "rc reply: the answer to $id was already picked up; the sender no longer waits (answer Peter in your own session)"
     (
         umask 077
+        exec {lk}>"${OUTBOX_DIR}/${id}.lock"
+        flock -w 30 "$lk" || die "rc reply: $id is locked (a pickup hangs); try again"
         { [[ -e "$f" ]] && { cat -- "$f"; printf '\n---\n\n'; }; printf '%s\n' "$text"; } > "$f.tmp"
         mv -f -- "$f.tmp" "$f"
-    )
-    echo "rc reply: stored for $id on $(local_host); the sender picks it up"
+        [[ "$interim" == yes ]] || : > "${OUTBOX_DIR}/${id}.final"
+    ) || exit 1
+    if [[ -e "${OUTBOX_DIR}/${id}.done" ]]; then
+        echo "rc reply: stored for $id on $(local_host), but the sender already picked up a final answer and may not look again: tell Peter in your own session too"
+    elif [[ "$interim" == yes ]]; then
+        echo "rc reply: interim answer stored for $id on $(local_host); send the complete answer later with: rc reply $id -"
+    else
+        echo "rc reply: stored for $id on $(local_host); the sender picks it up"
+    fi
 }
 
-cmd_reply_read() {  # rc reply-read <role> <ID> [--wait SEC]: on the role's host; prints the answer, exit 3 without one
-    local id="${2:-}" wait=0 f end
+cmd_reply_read() {  # rc reply-read <role> <ID> [--wait SEC]: on the role's host; prints the answer; exit 0 final, 3 none, 4 interim
+    local id="${2:-}" wait=0 f end st
     reply_check_id "$id"
     [[ "${3:-}" == --wait ]] && wait="${4:-0}"
     [[ "$wait" =~ ^[0-9]{1,3}$ ]] && (( wait <= REPLY_CHUNK_SEC )) || die "rc reply-read: --wait takes 0 to ${REPLY_CHUNK_SEC} seconds"
     f="${OUTBOX_DIR}/${id}.md"; end=$(( $(date +%s) + wait ))
-    until [[ -f "$f" ]]; do
+    while :; do
+        if [[ -f "$f" ]]; then
+            st=0
+            (
+                exec {lk}>"${OUTBOX_DIR}/${id}.lock"
+                flock -w 30 "$lk" || exit 1
+                [[ -f "$f" ]] || exit 3
+                cat -- "$f" && cat -- "$f" >> "$f.read" && rm -f -- "$f" || exit 1
+                if [[ -e "${OUTBOX_DIR}/${id}.final" ]]; then mv -f -- "${OUTBOX_DIR}/${id}.final" "${OUTBOX_DIR}/${id}.done"; exit 0; fi
+                exit 4
+            ) || st=$?
+            [[ $st -eq 3 ]] || return "$st"
+        fi
         (( $(date +%s) < end )) || return 3
         sleep "$REPLY_POLL_SEC"
     done
-    cat -- "$f" && mv -f -- "$f" "$f.read"
 }
 
-cmd_reply_get() {  # rc reply-get <role|label> <ID> [--wait MIN]
-    local who="" id="" min=0 deadline left st
+cmd_reply_get() {  # rc reply-get <role|label> <ID> [--wait T] [--final]
+    local who="" id="" wait=0 final=no deadline left st got=no
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --wait) min="${2:?--wait needs minutes}"; shift 2 ;;
+            --wait) wait="$(reply_wait_sec "${2:?--wait needs a time (90s, 15m, 1h)}")" || exit 2; shift 2 ;;
+            --final) final=yes; shift ;;
             *) if [[ -z "$who" ]]; then who="$1"; elif [[ -z "$id" ]]; then id="$1"; else die "rc reply-get: unexpected argument $1"; fi; shift ;;
         esac
     done
-    [[ -n "$who" && -n "$id" ]] || die "usage: rc reply-get <role> <ID> [--wait MIN]"
+    [[ -n "$who" && -n "$id" ]] || die "usage: rc reply-get <role> <ID> [--wait 90s|15m|1h] [--final]"
     reply_check_id "$id"
-    [[ "$min" =~ ^[0-9]{1,4}$ ]] || die "rc reply-get: --wait takes whole minutes"
-    deadline=$(( $(date +%s) + min * 60 ))
+    deadline=$(( $(date +%s) + wait ))
     while :; do
         left=$(( deadline - $(date +%s) )); (( left > 0 )) || left=0
         (( left <= REPLY_CHUNK_SEC )) || left=$REPLY_CHUNK_SEC
         st=0; role_rc "$who" reply-read "$id" --wait "$left" || st=$?
-        [[ $st -eq 3 ]] || return "$st"
-        (( $(date +%s) < deadline )) || { echo "rc reply-get: no answer to $id yet" >&2; return 3; }
+        case "$st" in
+            0) return 0 ;;
+            4) got=yes
+               echo "rc reply-get: that was an interim answer to $id; the final one is still pending" >&2
+               [[ "$final" == yes ]] || return 4
+               printf '\n---\n\n' ;;
+            3) ;;
+            255) echo "rc reply-get: the host of $who is not reachable (SSH); the answer stays there, retry with the same ID" >&2; return 5 ;;
+            *) return "$st" ;;
+        esac
+        if (( $(date +%s) >= deadline )); then
+            if [[ "$got" == yes ]]; then
+                echo "rc reply-get: no final answer to $id within the wait; the session may still be working: retry later with the same ID" >&2; return 4
+            fi
+            echo "rc reply-get: no answer to $id within the wait; the session may be busy or stuck (rc ls --running, rc logs $who): retry later with the same ID" >&2
+            return 3
+        fi
     done
 }
 
