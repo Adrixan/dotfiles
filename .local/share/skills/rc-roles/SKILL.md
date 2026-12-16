@@ -178,6 +178,12 @@ busy-session guards.
   listed. The receiver can answer with SendMessage to the `from` address (`bridge:session_…`; tested
   schulpc ↔ agentbox 2026-11-09), but do not wait for it: lasting results go to its files (handoff,
   report, trip.md).
+- Without cross-session `SendMessage` (OpenBot agents: no `ListAgents`, no peer by name; headless
+  `claude -p`: own machine only): `rc send <role> --from "<your label>" -` with the text on stdin
+  (educator, travel-greeter, trip-*, local roles). It goes over SSH to the role's host and user, where a
+  headless Claude Haiku hands it to the running session as a local peer; one-way, the receiver cannot
+  answer the sender, so ask it to put the result into its files or tell Peter. A stopped role gets
+  nothing (`rc up <role> --brief -` instead). Log: `journalctl --user -t rc-send` on the role's host.
 - Afterwards tell Peter the session label to open and record the handoff in this session's own state
   (handoff, report or project `Memory/`).
 
