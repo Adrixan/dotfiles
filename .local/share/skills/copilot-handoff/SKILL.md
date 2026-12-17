@@ -1,13 +1,13 @@
 ---
 name: copilot-handoff
-description: Hand well-specified, test-covered development work to GitHub Copilot Fusion with the `cpx` command when explicitly requested, then review the result. Covers when a task fits (mechanical or medium tasks, boilerplate, migrations, test writing, refactors under tests) and when it does not (security-sensitive code, architecture decisions, untested code), how to write the task, the review step, the data rule (no personal-data ban since 2026-12-16, secrets never) and the AI-credit cost on the Copilot Pro plan. In OpenBot, prefer native `send_message` delegation to `Copilot Engineer` via skill `native-coding-delegation`.
+description: Reference for task-fit and diff-review criteria when handing well-specified, test-covered development work to GitHub Copilot. The legacy `cpx` CLI wrapper is retired (2026-12-17); in OpenBot, delegate coding natively via `openbot.send_message` to `Copilot Engineer` using skill `native-coding-delegation`.
 ---
 
-# copilot-handoff
-`cpx` runs GitHub Copilot Fusion headless as a regular harness with full tool, file and web access in a fresh git worktree (branch `cpx/<slug>`), then runs the project's tests and prints a summary with the diff. It never merges or pushes. Full reference: `cpx --help` and the README next to the script; health check: `cpx doctor`. In OpenBot, `delegate` is retired in favour of native `send_message` delegation (`native-coding-delegation` skill, routing to `Gemini Specialist`, `Copilot Engineer`, and `OpenCode Specialist`).
+# copilot-handoff (`cpx` RETIRED 2026-12-17)
+The self-written `cpx` CLI wrapper (`~/.local/bin/cpx`, `~/code/helperscripts/cpx/`) is retired. In OpenBot, hand fitting coding subtasks natively via `openbot.send_message` to `Copilot Engineer` (or `Gemini Specialist` -> `Copilot Engineer` -> `Qwen Engineer`) following skill `native-coding-delegation`. Keep the fit, brief-writing, and diff-review rules below as reference.
 
-## Offering it (Peter, 2026-12-12)
-In OpenBot, fitting coding subtasks go natively via `send_message` (`native-coding-delegation` skill); call `cpx` directly only when Peter names it or from an external CLI session. This skill stays the reference for fit, task writing and review.
+## Routing (Peter, 2026-12-17)
+Do not call `cpx` or any self-written delegate wrapper. Use `openbot.send_message` with `native-coding-delegation`.
 
 ## Fit
 Hand over:

@@ -399,8 +399,9 @@ class Handoff(unittest.TestCase):
             brief = A.build_brief(ts[1], ts, route, cfg, now, launcher="openbot")
             self.assertIn(f"handed to the OpenBot teammate {agent}", brief)
             self.assertIn(f"This teammate works on it autonomously in {expected_where}.", brief)
-            self.assertIn("delegate", brief)
-            self.assertIn("delegate run --agent <backend>", brief)
+            self.assertIn("native-coding-delegation", brief)
+            self.assertIn("openbot.send_message", brief)
+            self.assertNotIn("delegate", brief)
             self.assertIn("Never start a Claude rc session (`rc code`, `rc up`, `rc research`, `rc project`).", brief)
             self.assertIn('list them in your final answer; do not wait for an answer: continue with everything that does not depend on it.', brief)
             for forbidden in ("PushNotification", "handoff-done", "AskUserQuestion", "--ttl"):
