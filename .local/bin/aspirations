@@ -521,9 +521,9 @@ def build_brief(idea: Todo, todos: list[Todo], route: Route, cfg: Config, now: d
                  f"Peter's standing order (2026-11-16): \"pick an idea according to priority, read its note and subtask and start working on it.\" "
                  f"This teammate works on it autonomously in {where}.")
         first_bullet = ""
-        model_bullet = ("- Coding in Peter's own repositories goes to the `delegate` CLI (skill delegate; Gemini first, then Copilot, then Qwen); "
-                        "the teammate writes specs, reviews and merges. Instructions in the note about models are followed with "
-                        "`delegate run --agent <backend>` where a backend fits; otherwise say so in the handoff.")
+        model_bullet = ("- Coding goes natively through `openbot.send_message` (skill `native-coding-delegation`: Gemini Specialist -> Copilot Engineer -> Qwen Engineer); "
+                        "the teammate writes specs, reviews diffs and merges. Instructions in the note about models are followed by "
+                        "handing that part to the matching `Providers` teammate via `openbot.send_message`; otherwise say so in the handoff.")
         approval_bullet = ("- Anything that needs Peter's approval (spending money, creating or using accounts or registrations, client or billable actions, "
                            "messages to other people, dropping scope or a breaking architecture choice, and any later deploy): collect them under "
                            "\"Open decisions\" in .agents/session-handoff.md and list them in your final answer; do not wait for an answer: continue with everything that does not depend on it.")

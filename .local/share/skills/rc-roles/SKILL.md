@@ -10,19 +10,19 @@ Claude app under the role's label. Since 2026-12-16 no role starts at boot (Gree
 (in `~/.local/bin`) does all the work; never call `systemctl` on these units directly, because `rc` adds
 the RAM, trust and busy-session guards.
 
-## OpenBot first (Peter, 2026-12-16)
+## OpenBot first (Peter, 2026-12-16/17)
 "make sure that the reliance on claude rc sessions is minimized to only things that definitely can't be
-done from within openbot like accessing educator on the remote vm". An OpenBot agent hands work to the
-matching OpenBot teammate (`openbot.list_agents`, `send_message`) instead of starting an rc role: code to
-Code (coding itself through skill `delegate`), research to Research, vault projects and media to Projects &
-Media, trips to Travel, school work to Teaching & PTSD. rc stays only for:
-- educator on edu-micro, reached through the OpenBot teammate Prof. Aufner (a relay to that rc role);
-- client repositories (`rc code --own`): only those sessions enforce the repository's `.claude` denials;
-- the media roles that load the ElevenLabs connector (`rc up music|voice|visual`), when Projects & Media
-  needs ElevenLabs;
-- Peter starting a role himself, and the lease mechanics between schulpc and xps13.
-Scheduled jobs moved to OpenBot routines: aspirations (`aspirations --handoff`), the security scan's
-own-repo fixes (`dispatch.json`), Glimmersteig nightly art. The sections below describe rc for these cases.
+done from within openbot like accessing educator on the remote vm" and "migrate rc sessions for client repos
+and media jobs to OpenBot too, only leave edu-micro in the old rc setup." An OpenBot agent hands work to the
+matching OpenBot teammate (`openbot.list_agents`, `openbot.send_message`) instead of starting an rc role:
+- coding to `Code` (or `Clients` for client repos), delegating subtasks via `native-coding-delegation`;
+- client repositories (`neon-core`, `VOPEX`) to `Clients` (no `rc code --own`);
+- media and ElevenLabs jobs (`Music`, `Voice`, `Visual`) to `Projects & Media` (uses its `elevenlabs` MCP directly; no `rc up music|voice|visual`);
+- research to `Research`, vault projects to `Projects & Media`, trips to `Travel`, school work to `Teaching & PTSD`.
+rc stays ONLY for:
+- `educator` on `edu-micro`, reached through the OpenBot teammate `Prof. Aufner` (`rc send` / `rc reply-get` / `rc up educator`);
+- the workstation lease mechanics between schulpc and xps13 (`rc lease`).
+Scheduled jobs moved to OpenBot routines: aspirations (`aspirations --handoff`), the security scan (`dispatch.json`, including `neon-core`), Glimmersteig nightly art. The sections below describe rc for `edu-micro` and historical reference.
 
 ## Commands
 - `rc ls [--running|--short]`: state, sessions, minutes since the last session activity, memory, plugins,
