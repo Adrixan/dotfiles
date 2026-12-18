@@ -31,6 +31,12 @@ Standing rules for every aspiration session (Peter, 2026-11-16), written into ea
   - concepts and prototypes only, locally: never deploy, publish, set up hosting, upload to a store or run
     release commands ("for all projects occuring in this list, never deploy but create concepts and
     prototypes")
+  - commit and push automatically after every verified change (Peter, 2026-12-18: "Automatically commit and
+    push changes and make this the new rule for aspirations too"): Conventional Commits, private GitHub
+    repository (created private when missing), never public; a push that would trigger a deploy workflow
+    stays on a pushed feature branch and goes to "Open decisions"
+  - names for new software are checked against registered trademarks and copyrighted titles first (Peter,
+    2026-12-18)
   - follow the architectural requirements of the note and subtasks exactly (stack, language, hosting
     target, e.g. PHP for "Gutscheinmanagement App"); never substitute a stack
   - work toward the state the task asks for at start time (concept only, prototype, the open subtasks),
@@ -551,6 +557,14 @@ How to work:
 concepts and prototypes"): produce concepts and prototypes only, locally. Never deploy or publish anything, never set up hosting, \
 domains, databases or accounts on a server, never upload to an app store or any other store, never run release, deploy or publish \
 commands or workflows. Pushing commits to a private GitHub repository is allowed (backup, not publishing); never make one public.
+- Commit and push automatically after every verified change, without asking (Peter, 2026-12-18: "Automatically commit and push \
+changes and make this the new rule for aspirations too"): Conventional Commits; feature branch, `git merge --no-ff` into the \
+default branch, push; a new project gets a private GitHub repository (`gh repo create --private`). If a push to the default branch \
+would trigger a deploy or release workflow (check .github/workflows and hooks first), push only the feature branch and list the \
+merge under "Open decisions".
+- Naming (Peter, 2026-12-18): before naming new software, check the name against registered trademarks (EUIPO eSearch plus, \
+WIPO Global Brand Database, USPTO) and existing apps, packages and repositories with that name; no third-party marks (for example \
+WhatsApp, Telegram) in the name; record the check in the README or AGENTS.md.
 - Follow the architectural requirements stated in the note and the subtasks exactly: language, framework, platform and hosting target \
 (for example a PHP web application meant for aufner.org stays PHP and runs locally, e.g. with the PHP built-in server or a local \
 container). Never substitute another stack; if a requirement cannot be met locally, prototype it as far as possible and record the gap.
