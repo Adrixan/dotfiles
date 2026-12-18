@@ -26,6 +26,15 @@ Every visual element is motivated: it orients, shows a state or lowers friction.
 - Dark by default stays; WCAG AA contrast wins over looks.
 - Children's learning games keep their picture symbols (R6 exception).
 
+## unslop companion (Peter, 2026-12-18)
+Every GUI that is built or changed also runs skill `unslop` (its nine passes and checklist) after this skill. Where the two differ:
+- This skill and the branding win. Bioluminescent Night and other existing brands count as the real brand: unslop runs in polish mode, keeps palette and type, and takes its direction from the brand. Products with their own identity (children's learning games, standalone apps) derive a direction as unslop describes.
+- Space Grotesk, Chakra Petch, Inter, Public Sans and JetBrains Mono are chosen fonts, never swapped as "defaults nobody chose".
+- Children's learning games keep picture symbols (R6 exception) despite unslop's "no emoji".
+- unslop's stop after the direction applies only when Peter asks for an unslop redesign. New GUIs and autonomous runs write the audit and direction into the report or handoff and continue.
+- No image generation unless Peter asks: write the prompt and leave a slot of the right size. Story video only on request; keep the CC BY credit.
+- Hero scene rules are for landing pages; dashboards, school portals and games follow their medium (R8).
+
 ## Checklist (before every UI commit)
 - Motivation: every element has a function (ground rule).
 - Eyebrows: no labels above headings (R1).
@@ -36,6 +45,7 @@ Every visual element is motivated: it orients, shows a state or lowers friction.
 - Iconography: no emojis, one icon set, labels on icons (R6).
 - Copy: literal, no marketing verbs, no duplicate hints (R7).
 - Style: neither stock SaaS nor indie pose (R8).
+- unslop: its checklist passes too.
 
 ## Reviews
 For a review of an existing UI, report each finding as rule, location (file and selector or screen), what is there, and the minimal fix; order by user impact. Fix only what the review was asked to fix.
