@@ -28,13 +28,14 @@ and one JSON line naming the OpenBot teammate and brief file is printed on stdou
 started.json and mail work as usual.
 
 Standing rules for every aspiration session (Peter, 2026-11-16), written into each brief:
-  - concepts and prototypes only, locally: never deploy, publish, set up hosting, upload to a store or run
-    release commands ("for all projects occuring in this list, never deploy but create concepts and
-    prototypes")
+  - shipping (Peter, 2026-12-18: "Auto deploy and make store releases if you are sure there are no bugs or
+    messups. You may use agents with different providers to cross check"; scope "Standing, existing apps"):
+    projects that already have a deploy or store path ship through it after all checks pass and an agent of
+    another provider reviewed the diff; new projects stay concepts and prototypes (2026-11-16 rule): their
+    first hosting, accounts, domains, databases and first store release remain Peter's
   - commit and push automatically after every verified change (Peter, 2026-12-18: "Automatically commit and
     push changes and make this the new rule for aspirations too"): Conventional Commits, private GitHub
-    repository (created private when missing), never public; a push that would trigger a deploy workflow
-    stays on a pushed feature branch and goes to "Open decisions"
+    repository (created private when missing), never public
   - names for new software are checked against registered trademarks and copyrighted titles first (Peter,
     2026-12-18)
   - follow the architectural requirements of the note and subtasks exactly (stack, language, hosting
@@ -512,7 +513,7 @@ def build_brief(idea: Todo, todos: list[Todo], route: Route, cfg: Config, now: d
                         "model override for that part; if that is not possible, say so in the handoff.")
         approval_bullet = ("- Anything that needs Peter's approval goes to \"Open decisions\" in .agents/session-handoff.md and into one AskUserQuestion: spending "
                            "money, creating or using accounts or registrations, client or billable actions, messages to other people, dropping scope or a breaking "
-                           "architecture choice, and any later deploy. Do not wait for the answer: continue with everything that does not depend on it.")
+                           "architecture choice, and any deploy or release the shipping rule does not cover. Do not wait for the answer: continue with everything that does not depend on it.")
         last_bullet = (f"- When the work is done or only Peter's decisions are left: write .agents/session-handoff.md (trajectory, done, open decisions, next "
                        f"steps), commit and push it where the project is a repository, then run `rc handoff-done --stop`. The role stops by itself after "
                        f"{route.args[route.args.index('--ttl') + 1]}, so update the handoff at each milestone.")
@@ -531,7 +532,7 @@ def build_brief(idea: Todo, todos: list[Todo], route: Route, cfg: Config, now: d
                         "the teammate writes specs, reviews diffs and merges. Instructions in the note about models are followed by "
                         "handing that part to the matching `Providers` teammate via `openbot.send_message`; otherwise say so in the handoff.")
         approval_bullet = ("- Anything that needs Peter's approval (spending money, creating or using accounts or registrations, client or billable actions, "
-                           "messages to other people, dropping scope or a breaking architecture choice, and any later deploy): collect them under "
+                           "messages to other people, dropping scope or a breaking architecture choice, and any deploy or release the shipping rule does not cover): collect them under "
                            "\"Open decisions\" in .agents/session-handoff.md and list them in your final answer; do not wait for an answer: continue with everything that does not depend on it.")
         last_bullet = ("- When the work is done or only Peter's decisions are left: write .agents/session-handoff.md (trajectory, done, open decisions, next "
                        "steps), commit and push it where the project is a repository, and end with a short report (what was made, open decisions). "
@@ -553,15 +554,20 @@ Subtasks of the idea, verbatim:
 {chr(10).join(sub)}
 
 How to work:
-{first_bullet}- Standing rule for every idea of this list (Peter, 2026-11-16: "for all projects occuring in this list, never deploy but create \
-concepts and prototypes"): produce concepts and prototypes only, locally. Never deploy or publish anything, never set up hosting, \
-domains, databases or accounts on a server, never upload to an app store or any other store, never run release, deploy or publish \
-commands or workflows. Pushing commits to a private GitHub repository is allowed (backup, not publishing); never make one public.
+{first_bullet}- Shipping rule for every idea of this list (Peter, 2026-12-18: "Auto deploy and make store releases if you are sure there are \
+no bugs or messups. You may use agents with different providers to cross check"; he chose "Standing, existing apps"): a project that \
+already has a deploy or store release path (its AGENTS.md names the command, for example `npm run release`, `./deploy.sh`, \
+`npm run play -- release`) ships through that path after every verified change, but only when all tests, lint, typecheck, audit and CI \
+are green AND a teammate of another provider (via `openbot.send_message`: Gemini Specialist, Copilot Engineer, Qwen Engineer, \
+OpenCode Specialist, Claude Specialist) reviewed the diff and found no bug; then run the project's post-deploy smoke check. Any doubt, \
+failing check or open review finding means no ship: list it under "Open decisions". New projects stay concepts and prototypes \
+(Peter, 2026-11-16: "for all projects occuring in this list, never deploy but create concepts and prototypes"): never set up hosting, \
+domains, databases or accounts on a server and never make a first store release for them; those stay Peter's. Project gates still \
+apply (for example .agents/g4-approved, client repos, minors' data rules). Never make a repository public.
 - Commit and push automatically after every verified change, without asking (Peter, 2026-12-18: "Automatically commit and push \
 changes and make this the new rule for aspirations too"): Conventional Commits; feature branch, `git merge --no-ff` into the \
 default branch, push; a new project gets a private GitHub repository (`gh repo create --private`). If a push to the default branch \
-would trigger a deploy or release workflow (check .github/workflows and hooks first), push only the feature branch and list the \
-merge under "Open decisions".
+triggers a deploy or release workflow (check .github/workflows and hooks first), the shipping rule above decides whether to merge.
 - Naming (Peter, 2026-12-18): before naming new software, check the name against registered trademarks (EUIPO eSearch plus, \
 WIPO Global Brand Database, USPTO) and existing apps, packages and repositories with that name; no third-party marks (for example \
 WhatsApp, Telegram) in the name; record the check in the README or AGENTS.md.
