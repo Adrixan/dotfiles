@@ -1,6 +1,6 @@
 ---
 name: rc-roles
-description: Start, stop, list and create Claude Code remote-control roles on schulpc (code, teaching, educator, research, phd, greeter, one role per trip, one role per code project, and custom roles) with the `rc` command. Use when Peter asks which roles are running (on any host), wants a role started or stopped ("start teacher for 3 hours", "stop everything idle", "fresh code session"), wants to plan a trip or resume one ("plan Berlin", "back to Prague"), wants to work on or create a code project, wants a deep research on a topic ("research <topic>") or to resume one, or wants a new custom role.
+description: "Administer Claude Code remote-control roles with the `rc` command: since 2026-12-16 only the educator role on edu-micro (Prof. Aufner relay) and the workstation lease; other work goes to OpenBot teammates. Use when Peter asks which rc roles run, wants educator started, stopped or messaged, or asks about rc, rc send, the lease or handoffs."
 ---
 
 # rc-roles

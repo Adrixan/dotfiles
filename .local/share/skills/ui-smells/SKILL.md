@@ -1,6 +1,6 @@
 ---
 name: ui-smells
-description: Rules R1 to R8 against LLM-typical interface slop (eyebrow labels, context leaks in copy, fake telemetry badges, aurora gradients, nested and notched cards, emoji decoration, marketing verbs, counter-trend editorial styling), a pre-commit checklist, and how the rules limit the Bioluminescent Night branding. Use for any UI work: web pages, landing pages, dashboards, components, CSS, interface copy and microcopy, Android or web game UI, school portals; and for every UI review or audit of an existing interface. Load it next to modern-web-guidance before writing or changing UI.
+description: "Rules R1 to R8 against LLM-typical UI slop (eyebrow labels, copy context leaks, fake telemetry badges, aurora gradients, nested cards, emoji decoration, marketing verbs), a pre-commit checklist and limits on the Bioluminescent Night branding. Use for any UI build, change, review or audit; load next to modern-web-guidance."
 ---
 
 # ui-smells

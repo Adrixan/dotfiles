@@ -1,6 +1,6 @@
 ---
 name: explainer-video
-description: Make a narrated or silent explainer video in 3Blue1Brown style with Manim Community Edition, every animation timed to the spoken words, plus clickable class slides (manim-slides) from the same helpers. Tuned for Peter's topics (Informatik, Digitale Grundbildung, algorithms and data structures, networking, IT security and threat modeling, digital literacy, science and astronomy) and for the Prof. Aufner channel (German "du", minor protection, AI-voice labels). Use when Peter asks for an explainer video, Erklärvideo, Lernvideo, animated explanation, "3b1b style" video, a Manim animation, a Short or Reel that explains a concept, or animated slides for class.
+description: "3Blue1Brown-style explainer video with Manim CE, animations timed to the narration, plus class slides (manim-slides). Tuned for Informatik, Digitale Grundbildung, networking, IT security, science and the Prof. Aufner channel. Use for an explainer video, Erklärvideo, Lernvideo, Manim animation, explaining Short or Reel, or animated class slides."
 ---
 
 # Explainer video (Manim CE)
