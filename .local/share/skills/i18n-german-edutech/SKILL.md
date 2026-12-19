@@ -1,9 +1,6 @@
 ---
 name: i18n-german-edutech
-description: >-
-  Design, organize, and validate German language educational content, DaZ (Deutsch als Zweitsprache)
-  exercises, Austrian school curriculum standards (BIST, Lehrplan AHS/VS/Digitale Grundbildung),
-  and i18next multilingual setups. Use when developing educational games, vocabulary trainers, or school web applications.
+description: "German educational content: DaZ (Deutsch als Zweitsprache) exercises, Austrian curriculum standards (BIST, Lehrplan AHS/VS, Digitale Grundbildung) and i18next setups. Use for educational games, vocabulary trainers and school web apps."
 ---
 
 # German EduTech & DaZ Curriculum Skill

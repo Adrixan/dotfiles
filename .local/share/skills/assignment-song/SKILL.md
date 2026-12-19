@@ -1,6 +1,6 @@
 ---
 name: assignment-song
-description: Write and generate a fast, high-power song for one of Peter's school assignments (Digitale Grundbildung, Informatik, Kurse): German lyrics plus an Eleven Music prompt, generated as one take through the ElevenLabs MCP in OpenBot (`Projects & Media`; Suno instructions only on request), with a genre chosen to match the assignment's theme. Explains the core task, the Vertiefung and why the topic matters; skips folder creation, saving and hand-in. Use when Peter asks for a song, Lied, Unterrichtssong, ElevenLabs or Suno track for an assignment, unit, Einheit, Aufgabe or "this week's" lessons.
+description: "German song for one of Peter's school assignments: lyrics plus an Eleven Music prompt, generated as one take via the ElevenLabs MCP (OpenBot Projects & Media), genre matched to the theme; explains the core task, the Vertiefung and why it matters. Use for a song, Lied, Unterrichtssong, ElevenLabs or Suno track for an assignment, Einheit or this week's lessons."
 ---
 
 # Assignment song

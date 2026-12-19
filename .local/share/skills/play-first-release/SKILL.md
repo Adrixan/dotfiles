@@ -1,6 +1,6 @@
 ---
 name: play-first-release
-description: Automate the first (manual-only) Google Play Console release of a paid Android app: create the app, App content declarations, IARC rating, target audience, Data safety, store settings, store listing with translation, VAT-correct price, countries, production release and "Send for review", by driving Peter's logged-in Chromium over CDP. Use when Peter asks to publish, release, submit or set up a new app in the Play Console, or to continue the first-release wave of his apps.
+description: "Automate the first manual Google Play Console release of a paid Android app (app creation, App content declarations, IARC, Data safety, listing with translation, VAT-correct price, countries, production release, Send for review) via Peter's logged-in Chromium over CDP. Use to publish, submit or set up a new app in the Play Console."
 ---
 
 # Play Console first release

@@ -1,6 +1,6 @@
 ---
 name: writing-craft
-description: Prose craft for agents and for Peter, in German and English. Part A holds the rules agents apply to their own prose (reports, research reports, handoffs, mails, docs, READMEs, posts, teaching texts). Part B is a coaching mode for Peter's drafts that diagnoses the text, picks the two or three most useful techniques with concrete before/after edits, and keeps his voice. Use when Peter asks to write, draft, edit, revise, tighten, shorten, proofread or give feedback on any text (mail, post, article, essay, report, cover letter, Ph.D. chapter, story, interactive fiction, lesson text), in German too ("Text überarbeiten", "Feedback zu meinem Text", "kürzen", "besser formulieren", "Korrektur lesen", "Schreibtipps"), and before writing any prose deliverable longer than a few paragraphs.
+description: "Prose craft in German and English. Part A: rules for agents' own prose (reports, handoffs, mails, docs, posts, teaching texts). Part B: coaching for Peter's drafts with targeted before/after edits that keep his voice. Use to write, edit, tighten, proofread or give feedback on any text (Text überarbeiten, kürzen, Korrektur lesen) and before longer prose deliverables."
 ---
 
 # Writing craft
