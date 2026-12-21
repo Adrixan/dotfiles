@@ -1,0 +1,9 @@
+#!/bin/sh
+# Locks the sway session unless a swaylock of this session already holds the lock.
+# swaylock --daemonize returns only after the compositor confirmed the lock.
+for pid in $(pgrep -u "$(id -u)" -x swaylock); do
+    if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qx "SWAYSOCK=$SWAYSOCK"; then
+        exit 0
+    fi
+done
+exec swaylock --daemonize

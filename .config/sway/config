@@ -1,0 +1,23 @@
+# Minimal locked Firefox session, started by greetd autologin (Ansible role sway_session).
+# Order matters: the screen locks first, Firefox starts only once swaylock holds the session lock.
+# No bar, no launcher, no terminal, no exit binding.
+set $mod Mod4
+
+# Firefox runs native on Wayland; no X server in this session.
+xwayland disable
+
+input type:keyboard {
+    xkb_layout de
+    xkb_model pc105
+}
+
+default_border none
+default_floating_border normal
+focus_follows_mouse no
+
+# Super+L locks at any time. --locked keeps the binding active while locked, so it can start a
+# fresh locker should swaylock ever die (the session stays locked meanwhile); --inhibited keeps it
+# active when a client inhibits shortcuts.
+bindsym --locked --inhibited --to-code $mod+l exec ~/.config/sway/lock
+
+exec ~/.config/sway/session
