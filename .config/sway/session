@@ -1,0 +1,36 @@
+#!/bin/sh
+# Session start: lock first, then keep Firefox running.
+if ! "$HOME/.config/sway/lock"; then
+    # Fail closed: without a lock the session ends and greetd shows its password prompt.
+    swaymsg exit
+    exit 1
+fi
+
+# Firefox outlives a vanished Wayland display and would keep its profile locked for the next
+# session, so everything started here ends with the compositor.
+sid=$(ps -o sid= -p $$ | tr -d ' ')
+(
+    trap '' TERM
+    # subscribe returns on sway's shutdown event or when its IPC socket closes
+    while swaymsg -t subscribe '["shutdown"]' >/dev/null 2>&1 || swaymsg -t get_version >/dev/null 2>&1; do
+        swaymsg -t get_version >/dev/null 2>&1 || break
+        sleep 1
+    done
+    pkill -TERM -s "$sid"
+    sleep 10
+    pkill -KILL -s "$sid"
+) &
+
+# Firefox restarts when closed; quick exits (crash, profile in use) back off up to 60 s.
+delay=2
+while swaymsg -t get_version >/dev/null 2>&1; do
+    start=$(date +%s)
+    firefox
+    if [ $(($(date +%s) - start)) -lt 30 ]; then
+        delay=$((delay * 2))
+        [ "$delay" -gt 60 ] && delay=60
+    else
+        delay=2
+    fi
+    sleep "$delay"
+done

@@ -1,0 +1,26 @@
+# swaylock for the locked Firefox session (Bioluminescent Night colours)
+color=121212
+ignore-empty-password
+show-failed-attempts
+indicator-radius=80
+indicator-thickness=8
+inside-color=1E1E1E
+inside-clear-color=1E1E1E
+inside-ver-color=1E1E1E
+inside-wrong-color=1E1E1E
+ring-color=4ADE80
+ring-clear-color=A7F3D0
+ring-ver-color=A7F3D0
+ring-wrong-color=F59E0B
+key-hl-color=A7F3D0
+bs-hl-color=F59E0B
+line-color=00000000
+line-clear-color=00000000
+line-ver-color=00000000
+line-wrong-color=00000000
+separator-color=00000000
+text-color=E0E0E0
+text-clear-color=E0E0E0
+text-ver-color=E0E0E0
+text-wrong-color=F59E0B
+font=Inter
