@@ -48,7 +48,7 @@ One file per app in `~/sync/ai/play-console/apps/<code>.env` (see the existing o
 
 ## Gotchas learned (2026-12-22, Kaufstunde)
 - **IARC draft:** `DRY=1 … rating` leaves a saved draft; the overview then shows "Start new questionnaire" disabled plus a plain "Edit" button, which the rating step now clicks. "All Other App Types" asked 9 questions (all No for a calculator): PEGI 3, USK all ages, ESRB Everyone.
-- **Service account:** a new app answers `npm run play -- status` with HTTP 403 until `play-publisher` gets the app's permissions in Users and permissions (Handduett E2). That invite is Peter's (kit `docs/play-release-automation.md`); ask before doing it.
+- **Service account:** a new app answers `npm run play -- status` with HTTP 403 until `play-publisher` gets the app's permissions in Users and permissions (Handduett E2). That invite is Peter's (kit `docs/play-release-automation.md`); ask before doing it. With his go: Users and permissions > play-publisher > Manage > App permissions > Add app > tick the app > Apply; in the dialog "View app information" is pre-ticked, tick "Release to production…", "Release apps to testing tracks" and "Manage store presence" (Play then locks in "Manage policy declarations" and "Manage deep links", 7 in total like every other app) > Apply > Save changes > Yes. The app table pages at 10 rows, so newer apps sit on page 2. Kaufstunde 2026-12-22.
 - After "Send changes for review" the publishing page runs "quick checks" for up to 12 minutes; the production track already says "Release 1.0.0 in review".
 - An existing profile on xps13 kept the Play Console session for days: check `pw.mjs url` before asking Peter to log in.
 
