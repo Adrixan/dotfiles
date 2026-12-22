@@ -65,7 +65,9 @@ step_content() {
 
 step_rating() {
   go app-content/content-rating-overview
-  pw click button "Start questionnaire" >/dev/null 2>&1 || pw click button "Edit questionnaire" >/dev/null 2>&1 || true; sleep 5
+  # a saved draft (e.g. after DRY=1) disables "Start new questionnaire" and offers a plain "Edit" (Kaufstunde 2026-12-22)
+  pw click button "Start questionnaire" >/dev/null 2>&1 || pw click button "Edit questionnaire" >/dev/null 2>&1 \
+    || pw clicksel 'role=button[name="Edit"s]' >/dev/null 2>&1 || true; sleep 5
   pw fillsel 'role=group[name="Email address"] >> input' "$PLAY_EMAIL" >/dev/null
   pw click radio "$IARC_CAT" >/dev/null
   pw clicksel 'role=checkbox[name^="I agree to the Terms of Use"]' >/dev/null

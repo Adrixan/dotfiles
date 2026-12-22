@@ -46,5 +46,11 @@ One file per app in `~/sync/ai/play-console/apps/<code>.env` (see the existing o
 - **SSH to xps13 drops long commands** (Cloudflare tunnel): run steps with `setsid nohup … > log &` on the browser host and follow the log.
 - **Feedback survey:** a "Please help us improve Play Console" card in an `about:blank` frame can cover the bottom right corner; close it in its frame (`frame.getByText('No thanks')`).
 
+## Gotchas learned (2026-12-22, Kaufstunde)
+- **IARC draft:** `DRY=1 … rating` leaves a saved draft; the overview then shows "Start new questionnaire" disabled plus a plain "Edit" button, which the rating step now clicks. "All Other App Types" asked 9 questions (all No for a calculator): PEGI 3, USK all ages, ESRB Everyone.
+- **Service account:** a new app answers `npm run play -- status` with HTTP 403 until `play-publisher` gets the app's permissions in Users and permissions (Handduett E2). That invite is Peter's (kit `docs/play-release-automation.md`); ask before doing it.
+- After "Send changes for review" the publishing page runs "quick checks" for up to 12 minutes; the production track already says "Release 1.0.0 in review".
+- An existing profile on xps13 kept the Play Console session for days: check `pw.mjs url` before asking Peter to log in.
+
 ## After submitting
 Tick the app in the first-release checklist (full app names, not short codes), record anything new under Gotchas here, and note the state in the kit's `.agents/session-handoff.md`.
