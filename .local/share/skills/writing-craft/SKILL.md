@@ -40,6 +40,7 @@ Revising (always at least one pass):
 - Hunt agent tics: reflexive triplets, "robust/seamless/leverage/comprehensive" filler, "not only X but also Y", rhetorical questions as transitions, summary sign-offs, bold on every second phrase, headings for two-line sections.
 - Check unintended repetition of distinctive words within a paragraph; keep deliberate repetition of key terms.
 - Read the opening and closing sentence of every paragraph alone: together they should tell the argument.
+- Machine check last: run `slop-check FILE` (or pipe the text: `slop-check < draft.md`) on every mail, post, doc, report or teaching text before delivery. It flags about 1,650 stock English AI phrases (Slop Sans lists by Context.dev, pinned and checksummed), German stock phrases, dashes and "not X but Y" frames; code spans and URLs are skipped. Fix a hit by rewriting the sentence around a concrete fact or by cutting it, never by swapping in a synonym (a synonym keeps the shape readers recognise). A hit is a hint: a quoted source or a real question may stay. A clean run proves nothing about structure, so the rules above still decide. Script: `scripts/slop-check.py`, linked as `~/.local/bin/slop-check`; `--offline` skips the download.
 
 ## Part B: coaching mode for Peter's writing
 
