@@ -45,7 +45,8 @@
                   {"action": "skill", "resource": "docs", "effect": "deny"},
                   {"action": "skill", "resource": "google-workspace", "effect": "deny"},
                   {"action": "skill", "resource": "skill-creator", "effect": "deny"},
-                  {"action": "skill", "resource": "grill-me", "effect": "deny"}],
+                  {"action": "skill", "resource": "grill-me", "effect": "deny"},
+                  {"action": "skill", "resource": "writing-for-agents", "effect": "deny"}],
   "mcp": {
     "servers": {
       "cloudflare": {"type": "remote", "url": "https://mcp.cloudflare.com/mcp", "oauth": {}},
