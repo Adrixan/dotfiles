@@ -54,7 +54,7 @@ Then per scene: `.venv/bin/python align.py s01_name path/to/s01.mp3`. Below abou
 3. **Narration** and alignment (above), or `silent_len` per scene for a silent draft.
 4. **Scenes:** one file per narration block, `scenes/sNN.py` with class `SNN(WScene)` and `name = "sNN_name"` matching the `SCENES` key. Keep the `sys.path` preamble of the examples.
 5. **Render and review:** `make.py render s01 s02` (transparent mov per scene), `make.py post s01 s02` (composite onto the background), `sheet.py s01 1 4 8 12` (contact sheet `out/sheet_s01_0.jpg`). Read the sheet image, fix layout, overlaps and `[late Ns]` warnings, render again.
-6. **Assemble:** `make.py final` writes `OUTPUT` plus the sidecar `<OUTPUT>.json` (format, language, narration, `synthetic_voice`, voice, scenes). Pull frames at the scene boundaries and check them.
+6. **Assemble:** `make.py final` writes `OUTPUT` plus the sidecar `<OUTPUT>.json` (format, language, narration, `synthetic_voice`, voice, scenes). Pull frames at the scene boundaries and check them. Then `python3 ~/.local/share/skills/explainer-video/scripts/check-video.py VIDEO --sheet out/check.jpg` (works on any mp4): finds black pictures, stills over 3 s, silent starts, pauses over 1.5 s, wrong loudness or size. Fix every FAIL in the scene or the narration and run it again; name each WARN you keep in the delivery.
 7. **Slides** (optional): `make.py slides` builds `out/deck.html`, one self-contained file; arrow keys or clicks step through the `next_slide()` stops. `.venv/bin/manim-slides present Deck` presents live from the project root.
 
 ## Scene API (`engine/base.py`)
@@ -76,6 +76,7 @@ Import with `from engine.cs import *` (includes everything from `base`).
 ## Pacing and craft
 
 - Open on the hook: something on screen at frame 0, no title card, no lead-in silence.
+- Hook sentence: one idea, its concrete word or number among the first three words, clear to someone who sees nothing else of the video. Draft three of different types (question, number, common mistake, myth with source, before and after), keep the one the video fully answers.
 - Something moves on every sentence; a still frame beyond about 3 s reads as a stall.
 - Cue on distinctive phrases of three or more words; cues match the first occurrence (use `nth=`).
 - Fix `[late Ns]` with shorter run_times or a negative `off`. A changed narration changes the timing: render every scene again.
