@@ -707,6 +707,7 @@ media_policy() {  # media_policy <role> <dir>: prints "denied", "allowed" or not
 # sends it to the role's session as a local peer. One-way: the recipient cannot SendMessage back to the sender.
 SEND_MAX_CHARS=12000
 SEND_MODEL="${RC_SEND_MODEL:-claude-haiku-5-5}"
+SEND_TIMEOUT="${RC_SEND_TIMEOUT:-300}"
 
 send_read_text() {  # send_read_text <have_text> <text>: the message from the argument or stdin, checked
     local text="$2"
@@ -751,8 +752,113 @@ cmd_send() {  # rc send <role|label> [--from LABEL] [--reply ID] [TEXT|-]
     printf '%s' "$text" | role_rc "$who" send-local --from "$from" "${extra[@]}"
 }
 
+send_parse_result() {  # send_parse_result <name> <base> <exit_code>: read stream-json output on stdin, print one SENT/FAILED line
+    local name="$1" base="$2" rc_code="${3:-0}"
+    jq -Rrs --arg name "$name" --arg base "$base" --argjson rc "$rc_code" --argjson timeout "$SEND_TIMEOUT" '
+      def clean:
+        tostring | gsub("[[:space:]]+"; " ") | sub("^ "; "") | sub(" $"; "")
+        | if length > 320 then .[0:317] + "..." else . end;
+      def norm_target:
+        tostring | ascii_downcase | gsub("^[[:space:]]+|[[:space:]]+$"; "") | sub("[[:space:]]+\\[[a-z0-9_-]+\\]$"; "");
+      def target_ok($to; $name; $base):
+        ($to | norm_target) as $t
+        | ($name | ascii_downcase) as $n
+        | ($base | ascii_downcase) as $b
+        | ($t != "") and (
+            $t == $n
+            or ($b != "" and ($t == $b or ($t | startswith($b + "-"))))
+          );
+      def result_text:
+        if (.content? | type) == "string" then .content
+        elif (.content? | type) == "array" then
+          [ .content[]
+            | if type == "string" then .
+              elif type == "object" and .type == "text" and (.text? | type) == "string" then .text
+              else empty end
+          ] | join("\n")
+        else ""
+        end;
+      def failed_line($s):
+        [ $s | split("\n")[] | sub("\r$"; "") | select(test("^FAILED ")) ] | last // "";
+      def is_json_obj:
+        try (fromjson | type == "object") catch false;
+
+      (split("\n") | map(sub("\r$"; ""))) as $lines
+      | ([ $lines[] | select(length > 0 and is_json_obj) | fromjson ]) as $objs
+      | ([ $lines[] | select(length > 0 and (is_json_obj | not)) ]) as $nonjson
+      | ([ $objs[]
+           | select(.type == "assistant" and (.message.content? | type) == "array")
+           | .message.content[]
+           | select(type == "object" and .type == "tool_use" and .name == "SendMessage")
+           | {id: ((.id? // "") | tostring), to: ((.input.to? // "") | tostring)}
+         ]) as $uses
+      | ([ $objs[]
+           | select(.type == "user" and (.message.content? | type) == "array")
+           | .message.content[]
+           | select(type == "object" and .type == "tool_result")
+           | {id: ((.tool_use_id? // "") | tostring), is_error: (.is_error? == true), text: result_text}
+         ]) as $results
+      | ([ $uses[] as $u
+           | ([ $results[] | select($u.id != "" and .id == $u.id) ] | last // null) as $r
+           | if (target_ok($u.to; $name; $base) | not) then
+               {ok: false, line: ("FAILED unexpected SendMessage target: " + ($u.to | clean))}
+             elif $r == null then
+               {ok: false, line: ("FAILED SendMessage did not finish (exit " + ($rc | tostring) + ")")}
+             else
+               (try ($r.text | fromjson) catch null) as $j
+               | if ($r.is_error | not) and ($j | type) == "object" and $j.success == true then
+                   {ok: true, line: ("SENT " + ($u.to | clean))}
+                 elif ($j | type) == "object" then
+                   (
+                     (($j.message? // $j.error? // "SendMessage failed") | tostring)
+                     + (if (($j.delivery? // "") | tostring) != "" then " (delivery " + ($j.delivery | tostring) + ")" else "" end)
+                   ) as $reason
+                   | {ok: false, line: ("FAILED " + ($reason | clean))}
+                 else
+                   {ok: false, line: ("FAILED " + ((if ($r.text | clean) != "" then $r.text else "SendMessage tool error" end) | clean))}
+                 end
+             end
+         ]) as $paired
+      | if ($paired | map(select(.ok == true)) | length) > 0 then
+          ($paired | map(select(.ok == true)) | last | .line)
+        elif ($paired | length) > 0 then
+          ($paired | last | .line)
+        else
+          ([ $objs[] | select(.type == "result") ] | last // null) as $res
+          | (if $res != null and ($res.result? | type) == "string" then $res.result else "" end) as $res_text
+          | ([ $objs[]
+               | select(.type == "assistant" and (.message.content? | type) == "array")
+               | .message.content[]
+               | select(type == "object" and .type == "text" and (.text? | type) == "string")
+               | .text
+             ] | join("\n")) as $atext
+          | ((if ($nonjson | length) > 3 then $nonjson[($nonjson | length)-3:] else $nonjson end) | join("; ") | clean) as $tail_nonjson
+          | (if ($res_text | clean) != "" then ($res_text | clean)
+             elif ($atext | clean) != "" then ($atext | clean)
+             else $tail_nonjson end) as $detail
+          | if $rc == 124 then
+              "FAILED timeout after " + ($timeout | tostring) + "s" + (if $detail != "" then ": " + $detail else "" end)
+            elif $res != null and $res.is_error == true and ($res_text | clean) != "" then
+              "FAILED " + ($res_text | clean)
+            elif (failed_line($res_text) | clean) != "" then
+              (failed_line($res_text) | clean)
+            elif ($res_text | clean) != "" then
+              "FAILED relay did not call SendMessage: " + ($res_text | clean)
+            elif (failed_line($atext) | clean) != "" then
+              (failed_line($atext) | clean)
+            elif ($atext | clean) != "" then
+              "FAILED " + ($atext | clean)
+            elif ($nonjson | length) > 0 then
+              "FAILED relay exited " + ($rc | tostring) + ": " + $tail_nonjson
+            else
+              "FAILED relay produced no output (exit " + ($rc | tostring) + ")"
+            end
+        end
+    '
+}
+
 cmd_send_local() {  # rc send-local <role> --from LABEL [--reply ID] < text: on the role's own host, as the role's user
-    local r from="" id="" text dir name base relay prompt out last oneway
+    local r from="" id="" text dir name base relay prompt out last oneway rc_st=0
     r="$(resolve "${1:?role missing}")"; shift
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -787,14 +893,16 @@ Header line: [rc send from ${from}, relayed on $(local_host); ${oneway}]
 <<<MESSAGE
 ${text}
 MESSAGE>>>"
-    out="$(cd "$relay" && timeout 300 claude -p --model "$SEND_MODEL" --setting-sources "" --strict-mcp-config \
-        --allowedTools "ToolSearch,ListAgents,SendMessage" -- "$prompt" 2>&1)" || true
-    last="$(printf '%s\n' "$out" | grep -E '^(SENT|FAILED) ' | tail -1)"
-    logger -t rc-send -- "role=$r from=$from result=${last:-no result}" 2>/dev/null || true
+    rc_st=0
+    out="$(cd "$relay" && timeout "$SEND_TIMEOUT" claude -p --model "$SEND_MODEL" --setting-sources "" --strict-mcp-config \
+        --output-format stream-json --verbose \
+        --allowedTools "ToolSearch,ListAgents,SendMessage" -- "$prompt" </dev/null 2>&1)" || rc_st=$?
+    last="$(printf '%s\n' "$out" | send_parse_result "$name" "$base" "$rc_st" 2>/dev/null)" || true
+    logger -t rc-send -- "role=$r from=$from result=${last:-no result (exit $rc_st)}" 2>/dev/null || true
     case "$last" in
         SENT\ *) echo "rc send: delivered to $r ($name) on $(local_host)" ;;
         FAILED\ *) die "rc send: $r on $(local_host): ${last#FAILED }" ;;
-        *) die "rc send: $r on $(local_host): no result from the relay ($(printf '%s' "$out" | tail -3 | tr '\n' ' '))" ;;
+        *) die "rc send: $r on $(local_host): no result from the relay (exit ${rc_st}; $(printf '%s' "$out" | tail -3 | tr '\n' ' '))" ;;
     esac
 }
 
