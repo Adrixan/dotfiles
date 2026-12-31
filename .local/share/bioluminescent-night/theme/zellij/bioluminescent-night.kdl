@@ -1,0 +1,129 @@
+// Generated from palette.json by build.py; edit the palette, not this file.
+themes {
+    bioluminescent-night {
+        text_unselected {
+            base "#E0E0E0"
+            background "#1E1E1E"
+            emphasis_0 "#4ADE80"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#7DB7E8"
+            emphasis_3 "#F59E0B"
+        }
+        text_selected {
+            base "#F5F7F6"
+            background "#1D5C38"
+            emphasis_0 "#A7F3D0"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#A7F3D0"
+            emphasis_3 "#A7F3D0"
+        }
+        ribbon_unselected {
+            base "#E0E0E0"
+            background "#2A2D2B"
+            emphasis_0 "#4ADE80"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#7DB7E8"
+            emphasis_3 "#F59E0B"
+        }
+        ribbon_selected {
+            base "#121212"
+            background "#4ADE80"
+            emphasis_0 "#1D5C38"
+            emphasis_1 "#1D5C38"
+            emphasis_2 "#121212"
+            emphasis_3 "#121212"
+        }
+        table_title {
+            base "#4ADE80"
+            background "#121212"
+            emphasis_0 "#4ADE80"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#7DB7E8"
+            emphasis_3 "#F59E0B"
+        }
+        table_cell_unselected {
+            base "#E0E0E0"
+            background "#121212"
+            emphasis_0 "#4ADE80"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#7DB7E8"
+            emphasis_3 "#F59E0B"
+        }
+        table_cell_selected {
+            base "#F5F7F6"
+            background "#1D5C38"
+            emphasis_0 "#A7F3D0"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#A7F3D0"
+            emphasis_3 "#A7F3D0"
+        }
+        list_unselected {
+            base "#E0E0E0"
+            background "#121212"
+            emphasis_0 "#4ADE80"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#7DB7E8"
+            emphasis_3 "#F59E0B"
+        }
+        list_selected {
+            base "#F5F7F6"
+            background "#1D5C38"
+            emphasis_0 "#A7F3D0"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#A7F3D0"
+            emphasis_3 "#A7F3D0"
+        }
+        frame_unselected {
+            base "#3F4541"
+            background "#121212"
+            emphasis_0 "#4ADE80"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#7DB7E8"
+            emphasis_3 "#F59E0B"
+        }
+        frame_selected {
+            base "#4ADE80"
+            background "#121212"
+            emphasis_0 "#4ADE80"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#7DB7E8"
+            emphasis_3 "#F59E0B"
+        }
+        frame_highlight {
+            base "#F59E0B"
+            background "#121212"
+            emphasis_0 "#F59E0B"
+            emphasis_1 "#F59E0B"
+            emphasis_2 "#F59E0B"
+            emphasis_3 "#F59E0B"
+        }
+        exit_code_success {
+            base "#4ADE80"
+            background "#121212"
+            emphasis_0 "#4ADE80"
+            emphasis_1 "#A7F3D0"
+            emphasis_2 "#7DB7E8"
+            emphasis_3 "#F59E0B"
+        }
+        exit_code_error {
+            base "#F87171"
+            background "#121212"
+            emphasis_0 "#F59E0B"
+            emphasis_1 "#F59E0B"
+            emphasis_2 "#F59E0B"
+            emphasis_3 "#F59E0B"
+        }
+        multiplayer_user_colors {
+            player_1 "#4ADE80"
+            player_2 "#7DB7E8"
+            player_3 "#C4A1E0"
+            player_4 "#F59E0B"
+            player_5 "#5EC9B5"
+            player_6 "#F87171"
+            player_7 "#A7F3D0"
+            player_8 "#A9D3F5"
+            player_9 "#DCC4F0"
+            player_10 "#FCD34D"
+        }
+    }
+}

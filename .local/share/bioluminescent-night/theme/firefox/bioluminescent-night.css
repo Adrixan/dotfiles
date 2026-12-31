@@ -1,0 +1,30 @@
+/* Generated from palette.json by build.py; edit the palette, not this file. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --toolbox-bgcolor: #121212 !important;
+    --toolbox-bgcolor-inactive: #121212 !important;
+    --lwt-accent-color: #121212 !important;
+    --lwt-accent-color-inactive: #121212 !important;
+    --lwt-text-color: #E0E0E0 !important;
+    --toolbar-bgcolor: #1E1E1E !important;
+    --toolbar-color: #E0E0E0 !important;
+    --tab-selected-bgcolor: #1E1E1E !important;
+    --tab-selected-textcolor: #F5F7F6 !important;
+    --toolbar-field-background-color: #121212 !important;
+    --toolbar-field-color: #E0E0E0 !important;
+    --toolbar-field-focus-background-color: #121212 !important;
+    --toolbar-field-focus-border-color: #4ADE80 !important;
+    --focus-outline-color: #4ADE80 !important;
+    --color-accent-primary: #4ADE80 !important;
+    --color-accent-primary-hover: #86EFAC !important;
+    --color-accent-primary-active: #A7F3D0 !important;
+    --button-text-color-primary: #121212 !important;
+    --arrowpanel-background: #1E1E1E !important;
+    --arrowpanel-color: #E0E0E0 !important;
+    --arrowpanel-border-color: #3F4541 !important;
+    --sidebar-background-color: #121212 !important;
+    --sidebar-text-color: #E0E0E0 !important;
+  }
+  #navigator-toolbox { background-color: #121212 !important; }
+  .tab-background[selected] { box-shadow: inset 0 2px 0 #4ADE80 !important; }
+}
