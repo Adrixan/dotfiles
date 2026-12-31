@@ -535,7 +535,8 @@ def firefox_css() -> str:
     --sidebar-text-color: {UI['text']} !important;
   }}
   #navigator-toolbox {{ background-color: {UI['base']} !important; }}
-  .tab-background[selected] {{ box-shadow: inset 0 2px 0 {UI['primary']} !important; }}
+  #nav-bar, #PersonalToolbar {{ background-color: {UI['panel']} !important; }}
+  .tab-background[selected] {{ background: {UI['panel']} !important; outline-color: {UI['border']} !important; }}
 }}
 """
 

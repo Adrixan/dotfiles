@@ -26,5 +26,6 @@
     --sidebar-text-color: #E0E0E0 !important;
   }
   #navigator-toolbox { background-color: #121212 !important; }
-  .tab-background[selected] { box-shadow: inset 0 2px 0 #4ADE80 !important; }
+  #nav-bar, #PersonalToolbar { background-color: #1E1E1E !important; }
+  .tab-background[selected] { background: #1E1E1E !important; outline-color: #3F4541 !important; }
 }
