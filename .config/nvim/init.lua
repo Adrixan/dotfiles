@@ -63,12 +63,15 @@ opt.linebreak = true
 
 -- 6. Appearance
 vim.g.rainbow_active = 1
+-- Brand theme; `brand-theme restore` leaves the marker file that switches back to dracula.
+local brand = vim.uv.fs_stat(vim.fn.expand("~/.local/state/bioluminescent-night/off")) == nil
+
 vim.g.lightline = {
-  colorscheme = 'dracula',
+  colorscheme = brand and 'bioluminescent_night' or 'dracula',
   active = {
     left = { { 'mode', 'paste' }, { 'readonly', 'filename', 'modified', 'charvaluehex' } }
   },
   component = { charvaluehex = '0x%B' },
 }
 
-vim.cmd.colorscheme("dracula")
+vim.cmd.colorscheme(brand and "bioluminescent-night" or "dracula")

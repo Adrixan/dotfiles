@@ -1,0 +1,44 @@
+# Bioluminescent Night: colours for zsh and the tools it starts.
+# Generated from palette.json by build.py; edit the palette, not this file.
+# Colours are the 16 terminal colours, so they follow the terminal's own palette (Konsole, Termux, SSH).
+[[ -e ${XDG_STATE_HOME:-$HOME/.local/state}/bioluminescent-night/off ]] && return 0
+
+# Text console: load the palette into the virtual terminal (grml overrides TERM, so check the tty).
+if [[ ${TTY:-} == /dev/tty<-> ]]; then
+  print -n '\e]P0121212\e]P1F87171\e]P24ADE80\e]P3F59E0B\e]P47DB7E8\e]P5C4A1E0\e]P65EC9B5\e]P7E0E0E0\e]P87F8A84\e]P9FCA5A5\e]PA86EFAC\e]PBFCD34D\e]PCA9D3F5\e]PDDCC4F0\e]PEA7F3D0\e]PFF5F7F6'
+  clear
+fi
+
+# grml prompt: user green, root amber, host grey, path plain, git branch mint.
+if (( EUID == 0 )); then
+  zstyle ':prompt:grml:*:items:user' pre '%B%F{yellow}'
+else
+  zstyle ':prompt:grml:*:items:user' pre '%B%F{green}'
+fi
+zstyle ':prompt:grml:*:items:user' post '%f%b'
+zstyle ':prompt:grml:*:items:at' pre '%F{8}'
+zstyle ':prompt:grml:*:items:at' post '%f'
+zstyle ':prompt:grml:*:items:host' pre '%F{8}'
+zstyle ':prompt:grml:*:items:host' post '%f'
+zstyle ':prompt:grml:*:items:path' pre '%B%F{15}'
+zstyle ':prompt:grml:*:items:path' post '%f%b'
+zstyle ':prompt:grml:*:items:percent' pre '%F{green}'
+zstyle ':prompt:grml:*:items:percent' post '%f'
+zstyle ':prompt:grml:*:items:rc' pre '%B%F{red}'
+zstyle ':prompt:grml:*:items:rc' post '%f%b'
+zstyle ':vcs_info:*' formats '%F{8}on%f %F{14}%b%f '
+zstyle ':vcs_info:*' actionformats '%F{8}on%f %F{14}%b%f %F{yellow}%a%f '
+
+export LS_COLORS='rs=0:di=1;32:ln=36:mh=0:pi=33:so=35:do=35:bd=33;1:cd=33;1:or=31;1:mi=31:su=30;43:sg=30;43:ca=0:tw=30;43:ow=33:st=1;32:ex=1;97:*.7z=35:*.bz2=35:*.deb=35:*.gz=35:*.rar=35:*.rpm=35:*.tar=35:*.tgz=35:*.xz=35:*.zip=35:*.zst=35:*.iso=35:*.apk=35:*.jar=35:*.avif=34:*.gif=34:*.jpeg=34:*.jpg=34:*.png=34:*.svg=34:*.webp=34:*.tiff=34:*.heic=34:*.mkv=34:*.mp4=34:*.webm=34:*.mov=34:*.mp3=34:*.flac=34:*.ogg=34:*.opus=34:*.wav=34:*.m4a=34:*.md=96:*.pdf=96:*.typ=96:*.tex=96:*.docx=96:*.odt=96:*.epub=96:*.bak=90:*.log=90:*.old=90:*.orig=90:*.swp=90:*.tmp=90'
+zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS} 'ma=1;30;42'
+zstyle ':completion:*:descriptions' format '%F{8}%d%f'
+zstyle ':completion:*:warnings' format '%F{yellow}no match for:%f %d'
+
+export GREP_COLORS='mt=1;32:fn=36:ln=90:bn=90:se=90'
+export JQ_COLORS='0;90:0;33:0;32:0;35:0;96:1;37:1;37:0;34'
+export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:-} --color=fg:#E0E0E0,bg:-1,hl:#4ADE80,fg+:#F5F7F6,bg+:#24372C,hl+:#4ADE80,gutter:-1,border:#3F4541,header:#9BA59F,info:#9BA59F,marker:#4ADE80,pointer:#4ADE80,prompt:#4ADE80,spinner:#9BA59F,query:#E0E0E0,separator:#3F4541,scrollbar:#3F4541,label:#9BA59F"
+
+# man and less: headings green, underlined words mint, search hits black on amber
+export LESS_TERMCAP_mb=$'\e[1;33m' LESS_TERMCAP_md=$'\e[1;32m' LESS_TERMCAP_me=$'\e[0m'
+export LESS_TERMCAP_us=$'\e[4;96m' LESS_TERMCAP_ue=$'\e[0m'
+export LESS_TERMCAP_so=$'\e[30;43m' LESS_TERMCAP_se=$'\e[0m'

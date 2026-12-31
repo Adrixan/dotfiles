@@ -1,0 +1,174 @@
+{
+    "_comments": [
+        "Generated from palette.json by build.py; edit the palette, not this file."
+    ],
+    "metadata": {
+        "copyright": [
+            "SPDX-FileCopyrightText: 2026 Peter Aufner"
+        ],
+        "license": "SPDX-License-Identifier: MIT",
+        "name": "Bioluminescent Night",
+        "revision": 1
+    },
+    "text-styles": {
+        "Normal": {
+            "text-color": "#E0E0E0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Keyword": {
+            "text-color": "#4ADE80",
+            "selected-text-color": "#F5F7F6",
+            "bold": true
+        },
+        "Function": {
+            "text-color": "#7DB7E8",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Variable": {
+            "text-color": "#E0E0E0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "ControlFlow": {
+            "text-color": "#4ADE80",
+            "selected-text-color": "#F5F7F6",
+            "bold": true
+        },
+        "Operator": {
+            "text-color": "#C9D1CC",
+            "selected-text-color": "#F5F7F6"
+        },
+        "BuiltIn": {
+            "text-color": "#5EC9B5",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Extension": {
+            "text-color": "#5EC9B5",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Preprocessor": {
+            "text-color": "#C4A1E0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Attribute": {
+            "text-color": "#5EC9B5",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Char": {
+            "text-color": "#A7F3D0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "SpecialChar": {
+            "text-color": "#FCD34D",
+            "selected-text-color": "#F5F7F6"
+        },
+        "String": {
+            "text-color": "#A7F3D0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "VerbatimString": {
+            "text-color": "#A7F3D0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "SpecialString": {
+            "text-color": "#A7F3D0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Import": {
+            "text-color": "#C4A1E0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "DataType": {
+            "text-color": "#7DB7E8",
+            "selected-text-color": "#F5F7F6"
+        },
+        "DecVal": {
+            "text-color": "#DCC4F0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "BaseN": {
+            "text-color": "#DCC4F0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Float": {
+            "text-color": "#DCC4F0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Constant": {
+            "text-color": "#DCC4F0",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Comment": {
+            "text-color": "#9BA59F",
+            "selected-text-color": "#F5F7F6",
+            "italic": true
+        },
+        "Documentation": {
+            "text-color": "#9BA59F",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Annotation": {
+            "text-color": "#5EC9B5",
+            "selected-text-color": "#F5F7F6"
+        },
+        "CommentVar": {
+            "text-color": "#C9D1CC",
+            "selected-text-color": "#F5F7F6"
+        },
+        "RegionMarker": {
+            "text-color": "#7DB7E8",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Information": {
+            "text-color": "#7DB7E8",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Warning": {
+            "text-color": "#F59E0B",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Alert": {
+            "text-color": "#F59E0B",
+            "selected-text-color": "#F5F7F6",
+            "bold": true
+        },
+        "Others": {
+            "text-color": "#5EC9B5",
+            "selected-text-color": "#F5F7F6"
+        },
+        "Error": {
+            "text-color": "#F87171",
+            "selected-text-color": "#F5F7F6",
+            "underline": true
+        }
+    },
+    "editor-colors": {
+        "BackgroundColor": "#121212",
+        "CodeFolding": "#24372C",
+        "BracketMatching": "#1D5C38",
+        "CurrentLine": "#1E1E1E",
+        "IconBorder": "#121212",
+        "IndentationLine": "#2A2D2B",
+        "LineNumbers": "#7F8A84",
+        "CurrentLineNumber": "#4ADE80",
+        "MarkBookmark": "#7DB7E8",
+        "MarkBreakpointActive": "#F87171",
+        "MarkBreakpointReached": "#F59E0B",
+        "MarkBreakpointDisabled": "#C4A1E0",
+        "MarkExecution": "#9BA59F",
+        "MarkWarning": "#F59E0B",
+        "MarkError": "#F87171",
+        "ModifiedLines": "#F59E0B",
+        "ReplaceHighlight": "#1D5C38",
+        "SavedLines": "#4ADE80",
+        "SearchHighlight": "#6D4A0F",
+        "TextSelection": "#1D5C38",
+        "Separator": "#3F4541",
+        "SpellChecking": "#F87171",
+        "TabMarker": "#3F4541",
+        "TemplateBackground": "#1E1E1E",
+        "TemplatePlaceholder": "#24372C",
+        "TemplateFocusedPlaceholder": "#1D5C38",
+        "TemplateReadOnlyPlaceholder": "#2A2D2B",
+        "WordWrapMarker": "#2A2D2B"
+    }
+}

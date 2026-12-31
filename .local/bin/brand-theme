@@ -1,0 +1,435 @@
+#!/usr/bin/env python3
+"""Apply the Bioluminescent Night theme on a workstation (KDE Plasma, GTK, terminal tools) or in Termux.
+
+Usage: brand-theme apply      back up the current settings once, then apply the theme
+       brand-theme restore    put the settings from before the first apply back
+       brand-theme status     show what is applied
+       brand-theme android    set the phone's system colours over adb (exact green, dark mode)
+       brand-theme android --undo
+
+Files and the generator: ~/.local/share/bioluminescent-night (palette.json is the only source).
+Applying again after an update is safe; the backup keeps the state from before the first apply.
+"""
+import configparser
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+ID = "bioluminescent-night"
+NAME = "Bioluminescent Night"
+SOURCE = HOME / ".local/share" / ID
+THEME = SOURCE / "theme"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / ID
+BACKUP = STATE / "backup.json"
+TERMUX = "com.termux" in os.environ.get("PREFIX", "")
+GSETTINGS = "org.gnome.desktop.interface"
+
+
+def run(*cmd: str, timeout: int = 60) -> str | None:
+    """Output of a command, or None when it is missing or fails."""
+    if not shutil.which(cmd[0]):
+        return None
+    env = os.environ | ({} if os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY") else {"QT_QPA_PLATFORM": "offscreen"})
+    try:
+        done = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+class Backup:
+    def __init__(self) -> None:
+        self.data = json.loads(BACKUP.read_text()) if BACKUP.exists() else {"files": {}, "gsettings": {}}
+
+    def save(self) -> None:
+        STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tmp = BACKUP.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.data, indent=1))
+        tmp.replace(BACKUP)
+
+    def file(self, path: Path) -> None:
+        """Remember a file before its first change; None means it did not exist."""
+        key = str(path)
+        if key in self.data["files"]:
+            return
+        copy = None
+        if path.exists():
+            copy = hashlib.sha256(key.encode()).hexdigest()[:16]
+            STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+            shutil.copy2(path, STATE / copy)
+        self.data["files"][key] = {"copy": copy}
+        self.save()
+
+    def finish(self) -> None:
+        for key, entry in self.data["files"].items():
+            entry["applied"] = digest(Path(key))
+        self.save()
+
+
+def digest(path: Path) -> str | None:
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def write(backup: Backup, path: Path, text: str) -> None:
+    if path.is_file() and path.read_text() == text:
+        return
+    backup.file(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def copy(backup: Backup, source: Path, target: Path) -> None:
+    if digest(source) == digest(target):
+        return
+    backup.file(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+
+
+def copy_tree(backup: Backup, source: Path, target: Path) -> None:
+    for item in sorted(source.rglob("*")):
+        if item.is_file():
+            copy(backup, item, target / item.relative_to(source))
+
+
+def kset(file: str, groups: list[str], key: str, value: str | None) -> None:
+    args = ["kwriteconfig6", "--file", str(CONFIG / file)]
+    for group in groups:
+        args += ["--group", group]
+    args += ["--key", key]
+    if run(*args, *(["--delete"] if value is None else ["--", value])) is None:
+        raise SystemExit(f"brand-theme: could not write {key} to {file}")
+
+
+def kget(file: str, groups: list[str], key: str) -> str:
+    args = ["kreadconfig6", "--file", str(CONFIG / file)]
+    for group in groups:
+        args += ["--group", group]
+    return run(*args, "--key", key) or ""
+
+
+def font(current: str, family: str, size: int) -> str:
+    """Swap the family and keep the size this machine uses."""
+    parts = current.split(",")
+    points = parts[1].strip() if len(parts) > 1 and parts[1].strip() not in ("", "-1") else str(size)
+    return f"{family},{points},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+
+
+def fonts(backup: Backup) -> None:
+    installed = run("fc-list", ":", "family") or ""
+    target = DATA / "fonts" / ID
+    for family, prefix in (("Inter", "Inter-"), ("Space Grotesk", "SpaceGrotesk-"), ("JetBrains Mono", "JetBrainsMono-")):
+        if re.search(rf"^{family}(,|$)", installed, re.M):
+            continue
+        for item in sorted((SOURCE / "fonts").glob(f"{prefix}*.ttf")):
+            copy(backup, item, target / item.name)
+        copy(backup, SOURCE / "fonts" / f"OFL-{family.replace(' ', '')}.txt", target / f"OFL-{family.replace(' ', '')}.txt")
+    run("fc-cache", str(DATA / "fonts"))
+
+
+def plasma(backup: Backup) -> None:
+    for name in ("kdeglobals", "plasmarc", "kscreenlockerrc", "konsolerc", "katerc", "kwriterc",
+                 "plasma-org.kde.plasma.desktop-appletsrc"):
+        backup.file(CONFIG / name)
+    copy(backup, THEME / "plasma/BioluminescentNight.colors", DATA / "color-schemes/BioluminescentNight.colors")
+    copy_tree(backup, THEME / "plasma/desktoptheme" / ID, DATA / "plasma/desktoptheme" / ID)
+    copy_tree(backup, THEME / "plasma/look-and-feel" / ID, DATA / "plasma/look-and-feel" / ID)
+    wallpaper = DATA / "wallpapers" / ID
+    copy_tree(backup, THEME / "plasma/wallpaper" / ID, wallpaper)
+    copy(backup, SOURCE / "wallpapers/desktop-3840x2160.png", wallpaper / "contents/images/3840x2160.png")
+
+    for key in ("AccentColor", "LastUsedCustomAccentColor", "accentColorFromWallpaper"):
+        kset("kdeglobals", ["General"], key, None)
+    for key, family, size in (("font", "Inter", 10), ("menuFont", "Inter", 10), ("toolBarFont", "Inter", 10),
+                              ("smallestReadableFont", "Inter", 8), ("fixed", "JetBrains Mono", 10)):
+        old = kget("kdeglobals", ["General"], key)
+        kset("kdeglobals", ["General"], key, font(old, family, size))
+    kset("kdeglobals", ["WM"], "activeFont", font(kget("kdeglobals", ["WM"], "activeFont"), "Space Grotesk", 10))
+    kset("kdeglobals", ["KDE"], "LookAndFeelPackage", ID)
+    kset("kdeglobals", ["Icons"], "Theme", "breeze-dark")
+    if run("plasma-apply-colorscheme", "BioluminescentNight") is None:
+        raise SystemExit("brand-theme: plasma-apply-colorscheme failed")
+    live = run("pgrep", "-u", str(os.getuid()), "-x", "plasmashell") is not None
+    if not (live and run("plasma-apply-desktoptheme", ID) is not None):
+        kset("plasmarc", ["Theme"], "name", ID)
+
+    image = f"file://{wallpaper}/"
+    kset("kscreenlockerrc", ["Greeter"], "WallpaperPlugin", "org.kde.image")
+    kset("kscreenlockerrc", ["Greeter", "Wallpaper", "org.kde.image", "General"], "Image", image)
+    if not (live and run("plasma-apply-wallpaperimage", str(wallpaper)) is not None):
+        applets = "plasma-org.kde.plasma.desktop-appletsrc"
+        text = (CONFIG / applets).read_text() if (CONFIG / applets).exists() else ""
+        for number, body in re.findall(r"^\[Containments\]\[(\d+)\]\n((?:[^\[\n].*\n)*)", text, re.M):
+            if re.search(r"^plugin=(org\.kde\.plasma\.folder|org\.kde\.desktopcontainment)$", body, re.M):
+                kset(applets, ["Containments", number], "wallpaperplugin", "org.kde.image")
+                kset(applets, ["Containments", number, "Wallpaper", "org.kde.image", "General"], "Image", image)
+
+    copy(backup, THEME / "konsole/BioluminescentNight.colorscheme", DATA / "konsole/BioluminescentNight.colorscheme")
+    points = kget("kdeglobals", ["General"], "fixed").split(",")[1]
+    profile = (THEME / f"konsole/{NAME}.profile").read_text().replace("@MONO_SIZE@", points)
+    write(backup, DATA / f"konsole/{NAME}.profile", profile)
+    kset("konsolerc", ["Desktop Entry"], "DefaultProfile", f"{NAME}.profile")
+    copy(backup, THEME / f"kate/{ID}.theme", DATA / f"org.kde.syntax-highlighting/themes/{ID}.theme")
+    for name in ("katerc", "kwriterc"):
+        kset(name, ["KTextEditor Renderer"], "Auto Color Theme Selection", "false")
+        kset(name, ["KTextEditor Renderer"], "Color Theme", NAME)
+        kset(name, ["KTextEditor Renderer"], "Text Font", kget("kdeglobals", ["General"], "fixed"))
+
+
+def gtk(backup: Backup) -> None:
+    ui = font(kget("kdeglobals", ["General"], "font"), "Inter", 10).split(",")
+    mono = font(kget("kdeglobals", ["General"], "fixed"), "JetBrains Mono", 10).split(",")
+    for version in ("3.0", "4.0"):
+        folder = CONFIG / f"gtk-{version}"
+        copy(backup, THEME / "gtk/colors.css", folder / "colors.css")
+        imports = ["colors.css"]
+        if version == "4.0":
+            copy(backup, THEME / f"gtk/{ID}-gtk4.css", folder / f"{ID}.css")
+            imports.append(f"{ID}.css")
+        css = (folder / "gtk.css").read_text() if (folder / "gtk.css").exists() else ""
+        css = re.sub(rf"@import '({'|'.join(map(re.escape, imports))})';\n?", "", css)
+        write(backup, folder / "gtk.css", "".join(f"@import '{i}';\n" for i in imports) + css)
+        path = folder / "settings.ini"
+        text = path.read_text() if path.exists() else "[Settings]\n"
+        for key, value in (("gtk-application-prefer-dark-theme", "true"), ("gtk-font-name", f"Inter {ui[1]}"),
+                           ("gtk-icon-theme-name", "breeze-dark")):
+            line = f"{key}={value}"
+            text, count = re.subn(rf"^{key}\s*=.*$", line, text, flags=re.M)
+            if not count:
+                text = re.sub(r"^\[Settings\]\n", f"[Settings]\n{line}\n", text, flags=re.M)
+        write(backup, path, text)
+    path = CONFIG / "xsettingsd/xsettingsd.conf"
+    if path.exists():
+        write(backup, path, re.sub(r'^Gtk/FontName .*$', f'Gtk/FontName "Inter,  {ui[1]}"', path.read_text(), flags=re.M))
+    values = {"color-scheme": "prefer-dark", "accent-color": "green", "font-name": f"Inter {ui[1]}",
+              "document-font-name": f"Inter {ui[1]}", "monospace-font-name": f"JetBrains Mono {mono[1]}"}
+    for key, value in values.items():
+        old = run("gsettings", "get", GSETTINGS, key)
+        if old is not None:
+            backup.data["gsettings"].setdefault(key, old)
+            backup.save()
+            run("gsettings", "set", GSETTINGS, key, value)
+    if shutil.which("flatpak"):
+        # sandboxed apps may read the colours, nothing else
+        backup.file(DATA / "flatpak/overrides/global")
+        run("flatpak", "override", "--user", "--filesystem=xdg-config/gtk-3.0:ro", "--filesystem=xdg-config/gtk-4.0:ro")
+
+
+def terminal(backup: Backup) -> None:
+    folder = CONFIG / "zellij"
+    if shutil.which("zellij") or folder.exists():
+        copy(backup, THEME / f"zellij/{ID}.kdl", folder / f"themes/{ID}.kdl")
+        path = folder / "config.kdl"
+        text = path.read_text() if path.exists() else ""
+        text = re.sub(r'^theme\s+".*"\n', "", text, flags=re.M)
+        write(backup, path, f'theme "{ID}"\n{text}')
+
+
+def obsidian(backup: Backup) -> None:
+    folder = HOME / "Obsidian/Adrixan/.obsidian"
+    if not folder.is_dir():
+        return
+    copy(backup, THEME / f"obsidian/{ID}.css", folder / f"snippets/{ID}.css")
+    path = folder / "appearance.json"
+    data = json.loads(path.read_text()) if path.exists() else {}
+    snippets = data.setdefault("enabledCssSnippets", [])
+    if ID not in snippets:
+        snippets.append(ID)
+        write(backup, path, json.dumps(data, indent=2))
+
+
+def firefox(backup: Backup) -> None:
+    for root in (CONFIG / "mozilla/firefox", HOME / ".mozilla/firefox"):
+        if not (root / "profiles.ini").is_file():
+            continue
+        ini = configparser.RawConfigParser()
+        ini.read(root / "profiles.ini")
+        names = {ini[s]["Default"] for s in ini.sections() if s.startswith("Install") and "Default" in ini[s]}
+        names = names or {ini[s]["Path"] for s in ini.sections() if s.startswith("Profile") and ini[s].get("Default") == "1"}
+        for profile in (root / n for n in names if (root / n).is_dir()):
+            copy(backup, THEME / f"firefox/{ID}.css", profile / f"chrome/{ID}.css")
+            chrome = profile / "chrome/userChrome.css"
+            text = chrome.read_text() if chrome.exists() else ""
+            line = f'@import "{ID}.css";\n'
+            if line not in text:
+                write(backup, chrome, line + text)
+            user = profile / "user.js"
+            text = user.read_text() if user.exists() else ""
+            pref = 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
+            if pref not in text:
+                write(backup, user, text + pref)
+
+
+def termux(backup: Backup) -> list[str]:
+    folder = HOME / ".termux"
+    copy(backup, THEME / "termux/colors.properties", folder / "colors.properties")
+    copy(backup, SOURCE / "fonts/JetBrainsMono-Regular.ttf", folder / "font.ttf")
+    path = folder / "termux.properties"
+    text = path.read_text() if path.exists() else ""
+    text = re.sub(r"^\s*(use-black-ui|night-mode)\s*=.*\n?", "", text, flags=re.M)
+    write(backup, path, text + ("" if not text or text.endswith("\n") else "\n") + "night-mode = true\n")
+    run("termux-reload-settings")
+    pictures = HOME / "storage/shared/Pictures"
+    notes = []
+    if not pictures.is_dir():
+        return ["no access to shared storage: run termux-setup-storage, then brand-theme apply again"]
+    for kind in ("home", "lock"):
+        copy(backup, SOURCE / f"wallpapers/phone-{kind}-1440x3200.png", pictures / NAME / f"{kind}.png")
+    done = [run("termux-wallpaper", *flag, "-f", str(pictures / NAME / f"{kind}.png"), timeout=25) is not None
+            for kind, flag in (("home", ()), ("lock", ("-l",)))]
+    if not all(done):
+        notes.append(f'set the wallpapers by hand: Gallery > Pictures > "{NAME}" > home.png and lock.png')
+    return notes
+
+
+# ---------------------------------------------------------------- Android system colours over adb
+
+PALETTE_KEY = "theme_customization_overlay_packages"
+
+
+def android(undo: bool) -> int:
+    adb = shutil.which("adb") or str(DATA / "android/sdk/platform-tools/adb")
+    if not Path(adb).exists():
+        print("brand-theme: adb not found (Termux: pkg install android-tools)", file=sys.stderr)
+        return 1
+
+    def shell(command: str) -> str | None:
+        return run(adb, "shell", command)
+
+    if (sdk := shell("getprop ro.build.version.sdk")) is None:
+        print("brand-theme: no phone connected; pair it first with adb pair and adb connect", file=sys.stderr)
+        return 1
+    if int(sdk) < 31:
+        print("brand-theme: system colours need Android 12 or newer", file=sys.stderr)
+        return 1
+    STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    saved = STATE / "android.json"
+    current = shell(f"settings get secure {PALETTE_KEY}") or "null"
+    night = (shell("cmd uimode night") or "").removeprefix("Night mode: ")
+    if undo:
+        if not saved.exists():
+            print("brand-theme: nothing to undo", file=sys.stderr)
+            return 1
+        old = json.loads(saved.read_text())
+        action = "delete secure " + PALETTE_KEY if old["palette"] == "null" else f"put secure {PALETTE_KEY} '{old['palette']}'"
+        shell(f"settings {action}")
+        if old["night"] in ("yes", "no", "auto"):
+            shell(f"cmd uimode night {old['night']}")
+        saved.unlink()
+        print("Android colours restored")
+        return 0
+    if not saved.exists():
+        if "'" in current:
+            print("brand-theme: unexpected palette setting, nothing changed", file=sys.stderr)
+            return 1
+        saved.write_text(json.dumps({"palette": current, "night": night}))
+    seed = json.loads((SOURCE / "palette.json").read_text())["ui"]["primary"][1:]
+    try:
+        value = json.loads(current) or {}
+    except json.JSONDecodeError:
+        value = {}
+    prefix = "android.theme.customization."
+    value = {k: v for k, v in value.items() if not k.startswith("_")}
+    value |= {prefix + "system_palette": seed, prefix + "accent_color": seed,
+              prefix + "color_source": "preset", prefix + "theme_style": "TONAL_SPOT"}
+    shell(f"settings put secure {PALETTE_KEY} '{json.dumps(value, separators=(',', ':'))}'")
+    shell("cmd uimode night yes")
+    if seed not in (shell(f"settings get secure {PALETTE_KEY}") or ""):
+        print("brand-theme: the phone refused the setting", file=sys.stderr)
+        return 1
+    print(f"Android system colours set to #{seed}, dark mode on")
+    return 0
+
+
+# ---------------------------------------------------------------- commands
+
+def apply() -> int:
+    if not THEME.is_dir():
+        print(f"brand-theme: {THEME} is missing; pull the dotfiles first", file=sys.stderr)
+        return 1
+    backup, notes = Backup(), []
+    if TERMUX:
+        notes += termux(backup)
+    else:
+        fonts(backup)
+        if shutil.which("kwriteconfig6"):
+            plasma(backup)
+            gtk(backup)
+        firefox(backup)
+        obsidian(backup)
+    terminal(backup)
+    backup.finish()
+    (STATE / "off").unlink(missing_ok=True)
+    print("Theme applied. Open programs pick it up when they restart.")
+    for note in notes:
+        print(f"Still to do: {note}")
+    return 0
+
+
+def restore() -> int:
+    if not BACKUP.exists():
+        print("brand-theme: nothing to restore", file=sys.stderr)
+        return 1
+    data = json.loads(BACKUP.read_text())
+    kept = STATE / "changed-since-apply"
+    for key, entry in data["files"].items():
+        path = Path(key)
+        if path.is_file() and digest(path) != entry.get("applied"):
+            kept.mkdir(exist_ok=True)
+            shutil.copy2(path, kept / path.name)
+            print(f"changed after apply, copy kept in {kept}: {path}")
+        if entry["copy"]:
+            shutil.copy2(STATE / entry["copy"], path)
+        else:
+            path.unlink(missing_ok=True)
+            for parent in path.parents:
+                if ID not in str(parent) and NAME not in str(parent) and parent.name not in ("snippets", "themes", "chrome"):
+                    break
+                try:
+                    parent.rmdir()
+                except OSError:
+                    break
+    for key, value in data["gsettings"].items():
+        run("gsettings", "set", GSETTINGS, key, value)
+    for entry in data["files"].values():
+        if entry["copy"]:
+            (STATE / entry["copy"]).unlink(missing_ok=True)
+    BACKUP.unlink()
+    (STATE / "off").touch()
+    run("termux-reload-settings")
+    print("Settings from before the theme are back. Log out and in, or restart open programs.")
+    return 0
+
+
+def status() -> int:
+    if not BACKUP.exists():
+        print("not applied")
+        return 0
+    files = json.loads(BACKUP.read_text())["files"]
+    changed = [k for k, v in files.items() if digest(Path(k)) != v.get("applied")]
+    print(f"applied, {len(files)} files in the backup" + (f", {len(changed)} changed since:" if changed else ""))
+    print("\n".join(changed), end="\n" if changed else "")
+    return 0
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    if args in (["android"], ["android", "--undo"]):
+        return android(len(args) == 2)
+    commands = {"apply": apply, "restore": restore, "status": status}
+    if len(args) != 1 or args[0] not in commands:
+        print(__doc__.strip(), file=sys.stdout if args in (["-h"], ["--help"]) else sys.stderr)
+        return 0 if args in (["-h"], ["--help"]) else 2
+    return commands[args[0]]()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

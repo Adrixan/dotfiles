@@ -1,0 +1,29 @@
+{
+  "name": "Bioluminescent Night",
+  "id": "bioluminescent-night",
+  "ui": {
+    "base": "#121212",
+    "panel": "#1E1E1E",
+    "raised": "#2A2D2B",
+    "border": "#3F4541",
+    "muted": "#9BA59F",
+    "text": "#E0E0E0",
+    "bright": "#F5F7F6",
+    "primary": "#4ADE80",
+    "secondary": "#A7F3D0",
+    "alert": "#F59E0B",
+    "error": "#F87171",
+    "info": "#7DB7E8",
+    "visited": "#C4A1E0",
+    "selection": "#1D5C38",
+    "selection_idle": "#24372C",
+    "highlight_fill": "#237A48"
+  },
+  "ansi": {
+    "black": "#2A2D2B", "red": "#F87171", "green": "#4ADE80", "yellow": "#F59E0B",
+    "blue": "#7DB7E8", "magenta": "#C4A1E0", "cyan": "#5EC9B5", "white": "#C9D1CC",
+    "bright_black": "#7F8A84", "bright_red": "#FCA5A5", "bright_green": "#86EFAC", "bright_yellow": "#FCD34D",
+    "bright_blue": "#A9D3F5", "bright_magenta": "#DCC4F0", "bright_cyan": "#A7F3D0", "bright_white": "#F5F7F6"
+  },
+  "fonts": {"heading": "Space Grotesk", "body": "Inter", "mono": "JetBrains Mono", "size": 8, "mono_size": 8}
+}

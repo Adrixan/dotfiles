@@ -1,0 +1,55 @@
+/* Generated from palette.json by build.py; edit the palette, not this file. */
+body {
+  --font-interface-theme: "Inter";
+  --font-text-theme: "Inter";
+  --font-monospace-theme: "JetBrains Mono";
+  --h1-font: "Space Grotesk", var(--font-text);
+  --h2-font: "Space Grotesk", var(--font-text);
+  --h3-font: "Space Grotesk", var(--font-text);
+  --inline-title-font: "Space Grotesk", var(--font-text);
+}
+.theme-dark {
+  --accent-h: 142;
+  --accent-s: 69%;
+  --accent-l: 58%;
+  --background-primary: #121212;
+  --background-primary-alt: #1E1E1E;
+  --background-secondary: #1E1E1E;
+  --background-secondary-alt: #121212;
+  --background-modifier-border: #2A2D2B;
+  --background-modifier-border-hover: #3F4541;
+  --background-modifier-border-focus: #4ADE80;
+  --titlebar-background: #121212;
+  --titlebar-background-focused: #1E1E1E;
+  --text-normal: #E0E0E0;
+  --text-muted: #9BA59F;
+  --text-faint: #7F8A84;
+  --text-accent: #4ADE80;
+  --text-accent-hover: #86EFAC;
+  --text-on-accent: #121212;
+  --text-warning: #F59E0B;
+  --text-error: #F87171;
+  --text-success: #4ADE80;
+  --text-selection: #1D5C38;
+  --text-highlight-bg: #614310;
+  --interactive-accent: #4ADE80;
+  --interactive-accent-hover: #86EFAC;
+  --link-color: #4ADE80;
+  --link-external-color: #4ADE80;
+  --color-red: #F87171;
+  --color-red-rgb: 248,113,113;
+  --color-orange: #F59E0B;
+  --color-orange-rgb: 245,158,11;
+  --color-yellow: #FCD34D;
+  --color-yellow-rgb: 252,211,77;
+  --color-green: #4ADE80;
+  --color-green-rgb: 74,222,128;
+  --color-cyan: #5EC9B5;
+  --color-cyan-rgb: 94,201,181;
+  --color-blue: #7DB7E8;
+  --color-blue-rgb: 125,183,232;
+  --color-purple: #C4A1E0;
+  --color-purple-rgb: 196,161,224;
+  --color-pink: #FCA5A5;
+  --color-pink-rgb: 252,165,165;
+}

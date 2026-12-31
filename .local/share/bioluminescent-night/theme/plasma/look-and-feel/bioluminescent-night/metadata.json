@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Peter Aufner"
+            }
+        ],
+        "Description": "Dark theme with fern green accents",
+        "Id": "bioluminescent-night",
+        "License": "MIT",
+        "Name": "Bioluminescent Night",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/LookAndFeel"
+}

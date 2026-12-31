@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Peter Aufner"
+            }
+        ],
+        "Description": "Colours for the Plasma panel and widgets",
+        "Id": "bioluminescent-night",
+        "License": "MIT",
+        "Name": "Bioluminescent Night",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}
